@@ -23,6 +23,7 @@ type Invoice = {
   status: "DRAFT" | "SENT" | "PARTIAL" | "PAID" | "OVERDUE" | "VOID";
   clientName: string;
   clientPhone?: string;
+  clientAddress?: string;
   issueDate: string;
   dueDate?: string;
   currency: string;
@@ -248,27 +249,52 @@ export default function InvoicesPage() {
     `).join("");
 
     const container = document.createElement("div");
-    container.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;min-height:1123px;padding:48px;background:#fff;color:#1e293b;font-family:Arial,sans-serif;box-sizing:border-box;";
+    container.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;min-height:1123px;padding:58px 54px 42px;background:#fff;color:#1e293b;font-family:Arial,sans-serif;box-sizing:border-box;";
     container.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #51458F;padding-bottom:24px">
-        <div><div style="font-size:32px;font-weight:800;color:#51458F">ENTRON</div><div style="margin-top:6px;font-size:18px;font-weight:700">INVOICE</div></div>
-        <div style="text-align:right"><div style="font-size:16px;font-weight:700">${invoice.invoiceNumber}</div><div style="margin-top:8px;color:#64748b;font-size:13px">Issued ${date(invoice.issueDate)}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="width:54px;height:54px;border:7px solid #51458F;border-right-color:transparent;border-radius:50%;position:relative">
+            <div style="position:absolute;width:18px;height:18px;border:5px solid #51458F;border-left-color:transparent;border-radius:50%;right:-2px;top:-2px"></div>
+          </div>
+          <div style="font-size:26px;line-height:25px;font-weight:800;color:#1e293b;margin-top:18px">Business<br/>Name.</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:36px;line-height:36px;font-weight:900;color:#51458F">INVOICE</div>
+          <div style="font-size:16px;font-weight:700;color:#1e293b;margin-top:8px">${date(invoice.issueDate)}</div>
+        </div>
       </div>
-      <div style="display:flex;justify-content:space-between;margin-top:28px;font-size:14px">
-        <div><div style="color:#94a3b8;font-size:11px;font-weight:700;margin-bottom:8px">BILL TO</div><div style="font-weight:700">${invoice.clientName}</div><div style="margin-top:5px;color:#64748b">${invoice.clientPhone || ""}</div></div>
-        <div style="text-align:right"><div style="color:#94a3b8;font-size:11px;font-weight:700;margin-bottom:8px">PAYMENT</div><div>${invoice.paymentTerms || "Net 14"}</div><div style="margin-top:5px;color:#64748b">${invoice.dueDate ? `Due ${date(invoice.dueDate)}` : ""}</div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:32px;font-size:12px">
+        <div>
+          <div style="font-weight:700;color:#1e293b">Office Address</div>
+          <div style="margin-top:6px;color:#334155">Entron,<br/>Dar es Salaam, Tanzania</div>
+        </div>
+        <div style="text-align:left;width:260px">
+          <div style="font-weight:700;color:#1e293b">To:</div>
+          <div style="margin-top:6px;font-weight:700">${invoice.clientName}</div>
+          ${invoice.clientAddress ? `<div style="color:#334155">${invoice.clientAddress}</div>` : ""}
+          ${invoice.clientPhone ? `<div style="color:#334155">${invoice.clientPhone}</div>` : ""}
+        </div>
       </div>
-      <table style="width:100%;border-collapse:collapse;margin-top:32px;font-size:14px">
-        <thead><tr style="border-bottom:1px solid #cbd5e1;color:#64748b"><th style="text-align:left;padding:10px 0">Item</th><th style="text-align:right;padding:10px 0">Qty</th><th style="text-align:right;padding:10px 0">Price</th><th style="text-align:right;padding:10px 0">Total</th></tr></thead>
+      <table style="width:100%;border-collapse:collapse;margin-top:28px;font-size:12px">
+        <thead><tr style="background:#51458F;color:#fff"><th style="text-align:left;padding:12px">Items Description</th><th style="text-align:right;padding:12px">Unit Price</th><th style="text-align:right;padding:12px">Qty</th><th style="text-align:right;padding:12px">Total</th></tr></thead>
         <tbody>${rowHtml}</tbody>
       </table>
-      <div style="margin-left:auto;margin-top:28px;width:300px;font-size:14px">
-        <div style="display:flex;justify-content:space-between;padding:6px 0;color:#64748b"><span>Subtotal</span><strong style="color:#1e293b">${money(invoice.subtotal, invoice.currency)}</strong></div>
-        <div style="display:flex;justify-content:space-between;padding:6px 0;color:#64748b"><span>Discount</span><strong style="color:#1e293b">${money(invoice.discountTotal, invoice.currency)}</strong></div>
-        <div style="display:flex;justify-content:space-between;padding:6px 0;color:#64748b"><span>Tax</span><strong style="color:#1e293b">${money(invoice.taxTotal, invoice.currency)}</strong></div>
-        <div style="display:flex;justify-content:space-between;border-top:2px solid #cbd5e1;margin-top:8px;padding-top:12px;font-size:18px"><span>Total</span><strong>${money(invoice.total, invoice.currency)}</strong></div>
+      <div style="margin-left:auto;margin-top:22px;width:310px;font-size:13px">
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">SUBTOTAL :</span><strong>${money(invoice.subtotal, invoice.currency)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">Tax VAT 18% :</span><strong>${money(invoice.taxTotal, invoice.currency)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">DISCOUNT % :</span><strong>${money(invoice.discountTotal, invoice.currency)}</strong></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;background:#51458F;color:#fff;padding:10px 12px;font-size:16px"><span>TOTAL DUE :</span><strong>${money(invoice.total, invoice.currency)}</strong></div>
       </div>
-      ${invoice.notes ? `<div style="margin-top:36px;border-radius:8px;background:#f8fafc;padding:16px;font-size:13px;color:#475569"><strong>Notes:</strong> ${invoice.notes}</div>` : ""}
+      ${invoice.notes ? `<div style="margin-top:18px;border-radius:4px;background:#f8fafc;padding:12px;font-size:12px;color:#475569"><strong>Notes:</strong> ${invoice.notes}</div>` : ""}
+      <div style="margin-top:70px;text-align:center">
+        <div style="font-size:16px;font-weight:800;color:#1e293b">Thank you for your Business</div>
+        <div style="height:2px;background:#51458F;margin-top:32px"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:26px;font-size:10px">
+        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Question?</div><div>Email us</div><div>+255 620299264</div></div>
+        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Payment Info:</div><div>Account: Entron</div><div>Method: ${invoice.paymentTerms || "Net 14"}</div></div>
+        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Terms & Conditions/Note:</div><div>${invoice.notes || "Payment is due according to the agreed terms."}</div></div>
+      </div>
     `;
     document.body.appendChild(container);
 
@@ -379,59 +405,39 @@ export default function InvoicesPage() {
               <span className="text-xs text-slate-500">A4</span>
             </div>
             <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-lg border border-entron-dark-border bg-white text-slate-900 shadow-2xl">
-              <div className="border-b border-slate-200 p-5">
-                <div className="flex items-start justify-between gap-4">
+              <div className="p-7">
+                <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xl font-bold text-[#51458F]">ENTRON</p>
-                    <p className="text-xs text-slate-500">INVOICE</p>
+                    <div className="h-10 w-10 rounded-full border-[5px] border-[#51458F] border-r-transparent" />
+                    <p className="mt-3 text-lg font-extrabold leading-5 text-slate-900">Business<br/>Name.</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-semibold">INV — DRAFT</p>
-                    <p className="mt-1 text-xs text-slate-500">{date(new Date().toISOString())}</p>
+                    <p className="text-2xl font-black text-[#51458F]">INVOICE</p>
+                    <p className="mt-2 text-xs font-bold text-slate-800">{date(new Date().toISOString())}</p>
                   </div>
                 </div>
-              </div>
-              <div className="p-5">
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <p className="mb-1 font-semibold text-slate-400">BILL TO</p>
-                    <p className="font-semibold">{clientName || "Client Name"}</p>
-                    {clientPhone && <p className="text-slate-500">{clientPhone}</p>}
-                    {clientAddress && <p className="text-slate-500">{clientAddress}</p>}
-                  </div>
-                  <div className="text-right">
-                    <p className="mb-1 font-semibold text-slate-400">PAYMENT</p>
-                    <p>{paymentTerms || "Net 14"}</p>
-                    {dueDate && <p className="text-slate-500">Due {date(dueDate)}</p>}
-                  </div>
+                <div className="mt-6 grid grid-cols-2 text-[10px]">
+                  <div><p className="font-bold text-slate-900">Office Address</p><p className="mt-1 text-slate-600">Entron,<br/>Dar es Salaam, Tanzania</p></div>
+                  <div><p className="font-bold text-slate-900">To:</p><p className="mt-1 font-bold">{clientName || "Client Name"}</p>{clientAddress && <p className="text-slate-600">{clientAddress}</p>}{clientPhone && <p className="text-slate-600">{clientPhone}</p>}</div>
                 </div>
-                <table className="mt-5 w-full text-xs">
-                  <thead>
-                    <tr className="border-y border-slate-200 text-slate-500">
-                      <th className="py-2 text-left">Item</th>
-                      <th className="py-2 text-right">Qty</th>
-                      <th className="py-2 text-right">Price</th>
-                      <th className="py-2 text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.items.map((item, index) => (
-                      <tr key={index} className="border-b border-slate-100">
-                        <td className="py-2 pr-2">{item.name || `Item ${index + 1}`}</td>
-                        <td className="py-2 text-right">{item.quantity}</td>
-                        <td className="py-2 text-right">{money(item.unitPrice)}</td>
-                        <td className="py-2 text-right">{money(item.lineTotal)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
+                <table className="mt-5 w-full text-[9px]">
+                  <thead><tr className="bg-[#51458F] text-white"><th className="p-2 text-left">Items Description</th><th className="p-2 text-right">Unit Price</th><th className="p-2 text-right">Qty</th><th className="p-2 text-right">Total</th></tr></thead>
+                  <tbody>{preview.items.map((item, index) => (<tr key={index} className="border-b border-slate-200"><td className="py-2 pr-2">{item.name || `Item ${index + 1}`}</td><td className="py-2 text-right">{money(item.unitPrice)}</td><td className="py-2 text-right">{item.quantity}</td><td className="py-2 text-right">{money(item.lineTotal)}</td></tr>))}</tbody>
                 </table>
-                <div className="ml-auto mt-5 w-52 space-y-1 text-xs">
-                  <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><strong>{money(preview.subtotal)}</strong></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Discount</span><strong>{money(preview.discountTotal)}</strong></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Tax</span><strong>{money(preview.taxTotal)}</strong></div>
-                  <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm"><span>Total</span><strong>{money(preview.total)}</strong></div>
+                <div className="ml-auto mt-4 w-44 text-[9px]">
+                  <div className="flex justify-between border-b border-slate-200 py-1.5"><strong>SUBTOTAL:</strong><strong>{money(preview.subtotal)}</strong></div>
+                  <div className="flex justify-between border-b border-slate-200 py-1.5"><strong>Tax VAT 18%:</strong><strong>{money(preview.taxTotal)}</strong></div>
+                  <div className="flex justify-between border-b border-slate-200 py-1.5"><strong>DISCOUNT %:</strong><strong>{money(preview.discountTotal)}</strong></div>
+                  <div className="mt-2 flex justify-between bg-[#51458F] px-2 py-2 text-xs text-white"><strong>TOTAL DUE:</strong><strong>{money(preview.total)}</strong></div>
                 </div>
-                {notes && <p className="mt-5 rounded bg-slate-50 p-3 text-xs text-slate-600"><strong>Notes:</strong> {notes}</p>}
+                {notes && <p className="mt-4 bg-slate-50 p-2 text-[9px] text-slate-600"><strong>Notes:</strong> {notes}</p>}
+                <p className="mt-8 text-center text-xs font-bold text-slate-900">Thank you for your Business</p>
+                <div className="mt-4 h-0.5 bg-[#51458F]" />
+                <div className="mt-4 grid grid-cols-3 gap-3 text-[8px]">
+                  <div><p className="font-bold">Question?</p><p>Email us</p><p>+255 620299264</p></div>
+                  <div><p className="font-bold">Payment Info:</p><p>Account: Entron</p><p>Method: {paymentTerms || "Net 14"}</p></div>
+                  <div><p className="font-bold">Terms & Conditions/Note:</p><p>{notes || "Payment is due according to the agreed terms."}</p></div>
+                </div>
               </div>
             </div>
           </aside>
