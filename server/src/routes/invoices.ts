@@ -107,6 +107,14 @@ router.post("/:id/payments", validateBody(z.object({
   note: z.string().optional(),
 })), ctrl.payment);
 router.post("/:id/duplicate", ctrl.duplicate);
+router.post("/:id/send", validateBody(z.object({
+  channel: z.enum(["SMS", "WHATSAPP", "BOTH"]),
+  senderId: z.string().optional(),
+  whatsappAccount: z.string().optional(),
+  whatsappTemplate: z.string().optional(),
+  whatsappMessageParameter: z.string().optional(),
+  message: z.string().trim().min(1).optional(),
+})), ctrl.send);
 router.delete("/:id", requireAdmin, ctrl.remove);
 
 export default router;

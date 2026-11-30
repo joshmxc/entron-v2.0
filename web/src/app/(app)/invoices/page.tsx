@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, Eye, CalendarDays, CheckCircle2, Clock3, AlertCircle } from "lucide-react";
+import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, Eye, CalendarDays, CheckCircle2, Clock3, AlertCircle, Send } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -52,6 +52,7 @@ export default function InvoicesPage() {
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | Invoice["status"]>("ALL");
+  const [sendMenuId, setSendMenuId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [saving, setSaving] = useState(false);
   const [clientName, setClientName] = useState("");
@@ -193,6 +194,23 @@ export default function InvoicesPage() {
       setToast("Invoice deleted.");
     } catch {
       setToast("Could not delete the invoice.");
+    }
+  };
+
+  const sendInvoice = async (invoice: Invoice, channel: "SMS" | "WHATSAPP" | "BOTH") => {
+    if (!invoice.clientPhone) {
+      setToast("This invoice has no client phone number.");
+      return;
+    }
+    try {
+      const response = await api.post(`/invoices/${invoice.id}/send`, { channel });
+      const sent = response.data.data?.sent ?? 0;
+      const failed = response.data.data?.failed ?? 0;
+      await mutate();
+      setToast(sent > 0 ? `Invoice sent (${sent} channel${sent === 1 ? "" : "s"} delivered).` : `Invoice delivery failed (${failed}).`);
+    } catch (caught) {
+      const message = (caught as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setToast(message || "Could not send the invoice.");
     }
   };
 
@@ -396,6 +414,26 @@ export default function InvoicesPage() {
               <p className="text-xs text-slate-400">Paid {money(invoice.amountPaid, invoice.currency)}</p>
             </div>
             <div className="flex gap-2">
+              <div className="relative">
+                <button type="button" onClick={() => setSendMenuId(sendMenuId === invoice.id ? null : invoice.id)} title="Send invoice" className="p-2 text-slate-400 hover:text-emerald-400"><Send className="h-4 w-4" /></button>
+                {sendMenuId === invoice.id && (
+                  <div className="absolute right-0 top-full z-30 mt-1 w-44 overflow-hidden rounded-lg border border-entron-dark-border bg-slate-900 py-1 shadow-xl">
+                    {(["SMS", "WHATSAPP", "BOTH"] as const).map((channel) => (
+                      <button
+                        key={channel}
+                        type="button"
+                        onClick={() => {
+                          setSendMenuId(null);
+                          void sendInvoice(invoice, channel);
+                        }}
+                        className="block w-full px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"
+                      >
+                        {channel === "BOTH" ? "SMS + WhatsApp" : channel === "SMS" ? "SMS only" : "WhatsApp only"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <button type="button" onClick={() => duplicateInvoice(invoice)} title="Duplicate invoice" className="p-2 text-slate-400 hover:text-slate-100"><Copy className="h-4 w-4" /></button>
               {invoice.status !== "PAID" && invoice.status !== "VOID" && (
                 <button type="button" onClick={() => addPayment(invoice)} title="Record payment" className="p-2 text-slate-400 hover:text-green-400"><CreditCard className="h-4 w-4" /></button>

@@ -70,3 +70,8 @@ export async function remove(req: Request, res: Response) {
   await service.deleteInvoice(req.params.id);
   res.json({ success: true, message: "Invoice deleted" });
 }
+
+export async function send(req: Request, res: Response) {
+  const data = await service.sendInvoice(req.params.id, req.body, req.user!.sub);
+  res.json({ success: true, data });
+}

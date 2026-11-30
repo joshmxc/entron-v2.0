@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma";
+import { sendSMS, sendWhatsAppMessage } from "../lib/nextsms";
 
 export type InvoiceItemInput = {
   name: string;
@@ -332,4 +333,100 @@ export async function duplicateInvoice(id: string, userId: string) {
       discountPercent: Number(item.discountPercent),
     })),
   }, userId);
+}
+
+export async function sendInvoice(
+  id: string,
+  options: {
+    channel: "SMS" | "WHATSAPP" | "BOTH";
+    senderId?: string;
+    whatsappAccount?: string;
+    whatsappTemplate?: string;
+    whatsappMessageParameter?: string;
+    message?: string;
+  },
+  userId: string
+) {
+  const invoice = await prisma.invoice.findUnique({
+    where: { id },
+    include: { items: { orderBy: { position: "asc" } } },
+  });
+  if (!invoice) throw { status: 404, message: "Invoice not found" };
+  if (!invoice.clientPhone) throw { status: 400, message: "The invoice client must have a phone number" };
+  if (invoice.status === "VOID") throw { status: 400, message: "A voided invoice cannot be sent" };
+
+  const defaultMessage =
+    `Hi ${invoice.clientName},\n` +
+    `Your invoice ${invoice.invoiceNumber} for ${decimal(invoice.total).toLocaleString("en-TZ")} ${invoice.currency} is ready.\n` +
+    `Due: ${invoice.dueDate ? invoice.dueDate.toLocaleDateString("en-TZ") : "As agreed"}.\n` +
+    `${options.message ? `\n${options.message}` : ""}`;
+
+  const results = {
+    sent: 0,
+    failed: 0,
+    details: [] as Array<{ channel: "SMS" | "WHATSAPP"; status: "SENT" | "FAILED"; messageId?: string; error?: string }>,
+  };
+
+  if (options.channel === "SMS" || options.channel === "BOTH") {
+    const sms = await sendSMS(invoice.clientPhone, defaultMessage, options.senderId);
+    await prisma.outboundMessage.create({
+      data: {
+        sentBy: userId,
+        phone: invoice.clientPhone,
+        body: defaultMessage,
+        channel: "SMS",
+        externalId: sms.messageId || null,
+        status: sms.status === "SENT" ? "SENT" : "FAILED",
+      },
+    });
+    if (sms.status === "SENT") results.sent++;
+    else results.failed++;
+    results.details.push({ channel: "SMS", status: sms.status === "SENT" ? "SENT" : "FAILED", messageId: sms.messageId || undefined, error: sms.error });
+  }
+
+  if (options.channel === "WHATSAPP" || options.channel === "BOTH") {
+    try {
+      const externalId = await sendWhatsAppMessage(
+        invoice.clientPhone,
+        defaultMessage,
+        options.whatsappAccount,
+        options.whatsappTemplate,
+        options.whatsappMessageParameter
+      );
+      await prisma.outboundMessage.create({
+        data: {
+          sentBy: userId,
+          phone: invoice.clientPhone,
+          body: defaultMessage,
+          channel: "WHATSAPP",
+          externalId,
+          status: "SENT",
+        },
+      });
+      results.sent++;
+      results.details.push({ channel: "WHATSAPP", status: "SENT", messageId: externalId });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "WhatsApp send failed";
+      await prisma.outboundMessage.create({
+        data: {
+          sentBy: userId,
+          phone: invoice.clientPhone,
+          body: defaultMessage,
+          channel: "WHATSAPP",
+          status: "FAILED",
+        },
+      });
+      results.failed++;
+      results.details.push({ channel: "WHATSAPP", status: "FAILED", error: message });
+    }
+  }
+
+  if (results.sent > 0) {
+    await prisma.invoice.update({
+      where: { id },
+      data: { status: invoice.status === "DRAFT" ? "SENT" : invoice.status, sentAt: new Date() },
+    });
+  }
+
+  return results;
 }
