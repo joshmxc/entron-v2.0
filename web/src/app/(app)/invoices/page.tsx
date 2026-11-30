@@ -320,7 +320,7 @@ export default function InvoicesPage() {
         <div style="height:2px;background:#51458F;margin-top:32px"></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:26px;font-size:10px">
-        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Question?</div><div>Email us</div><div>+255 620299264</div></div>
+        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Contact Us</div><div>Entrontz@gmail.com</div><div>+255 620 299 264</div></div>
         <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Payment Info:</div><div>Account: Entron</div><div>Method: ${invoice.paymentTerms || "Net 14"}</div></div>
         <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Terms & Conditions/Note:</div><div>${invoice.notes || "Payment is due according to the agreed terms."}</div></div>
       </div>
@@ -468,7 +468,7 @@ export default function InvoicesPage() {
                 <p className="mt-8 text-center text-xs font-bold text-slate-900">Thank you for your Business</p>
                 <div className="mt-4 h-0.5 bg-[#51458F]" />
                 <div className="mt-4 grid grid-cols-3 gap-3 text-[8px]">
-                  <div><p className="font-bold">Question?</p><p>Email us</p><p>+255 620299264</p></div>
+                  <div><p className="font-bold">Contact Us</p><p>Entrontz@gmail.com</p><p>+255 620 299 264</p></div>
                   <div><p className="font-bold">Payment Info:</p><p>Account: Entron</p><p>Method: {paymentTerms || "Net 14"}</p></div>
                   <div><p className="font-bold">Terms & Conditions/Note:</p><p>{notes || "Payment is due according to the agreed terms."}</p></div>
                 </div>
