@@ -258,7 +258,7 @@ export default function InvoicesPage() {
       body{font-family:Arial,sans-serif;margin:40px;color:#1e293b}h1{color:#51458F}table{width:100%;border-collapse:collapse;margin-top:24px}
       th,td{border-bottom:1px solid #ddd;padding:10px;text-align:left}th:last-child,td:last-child{text-align:right}.totals{margin-left:auto;width:320px;margin-top:24px}
       @media print{@page{size:A4;margin:12mm}}
-    </style></head><body><h1>ENTRON INVOICE</h1><p>${invoice.invoiceNumber}</p><p><strong>${invoice.clientName}</strong><br/>${invoice.clientPhone || ""}</p>
+    </style></head><body><h1>Entron Cards — INVOICE</h1><p>${invoice.invoiceNumber}</p><p><strong>${invoice.clientName}</strong><br/>${invoice.clientPhone || ""}</p>
     <table><thead><tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead><tbody>${rowHtml}</tbody></table>
     <table class="totals"><tr><td>Subtotal</td><td>${money(invoice.subtotal, invoice.currency)}</td></tr><tr><td>Tax</td><td>${money(invoice.taxTotal, invoice.currency)}</td></tr><tr><td>Discount</td><td>${money(invoice.discountTotal, invoice.currency)}</td></tr><tr><td><strong>Total</strong></td><td><strong>${money(invoice.total, invoice.currency)}</strong></td></tr><tr><td>Paid</td><td>${money(invoice.amountPaid, invoice.currency)}</td></tr></table>
     ${invoice.notes ? `<p><strong>Notes:</strong> ${invoice.notes}</p>` : ""}</body></html>`);
@@ -285,7 +285,7 @@ export default function InvoicesPage() {
           <div style="width:54px;height:54px;border:7px solid #51458F;border-right-color:transparent;border-radius:50%;position:relative">
             <div style="position:absolute;width:18px;height:18px;border:5px solid #51458F;border-left-color:transparent;border-radius:50%;right:-2px;top:-2px"></div>
           </div>
-          <div style="font-size:26px;line-height:25px;font-weight:800;color:#1e293b;margin-top:18px">Business<br/>Name.</div>
+          <div style="font-size:26px;line-height:25px;font-weight:800;color:#1e293b;margin-top:18px">Entron Cards</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:36px;line-height:36px;font-weight:900;color:#51458F">INVOICE</div>
@@ -295,7 +295,7 @@ export default function InvoicesPage() {
       <div style="display:flex;justify-content:space-between;margin-top:32px;font-size:12px">
         <div>
           <div style="font-weight:700;color:#1e293b">Office Address</div>
-          <div style="margin-top:6px;color:#334155">Entron,<br/>Dar es Salaam, Tanzania</div>
+          <div style="margin-top:6px;color:#334155">Entron Cards<br/>Dar es Salaam, Tanzania</div>
         </div>
         <div style="text-align:left;width:260px">
           <div style="font-weight:700;color:#1e293b">To:</div>
@@ -443,7 +443,7 @@ export default function InvoicesPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="h-10 w-10 rounded-full border-[5px] border-[#51458F] border-r-transparent" />
-                    <p className="mt-3 text-lg font-extrabold leading-5 text-slate-900">Business<br/>Name.</p>
+                    <p className="mt-3 text-lg font-extrabold leading-5 text-slate-900">Entron Cards</p>
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-black text-[#51458F]">INVOICE</p>
@@ -451,7 +451,7 @@ export default function InvoicesPage() {
                   </div>
                 </div>
                 <div className="mt-6 grid grid-cols-2 text-[10px]">
-                  <div><p className="font-bold text-slate-900">Office Address</p><p className="mt-1 text-slate-600">Entron,<br/>Dar es Salaam, Tanzania</p></div>
+                  <div><p className="font-bold text-slate-900">Office Address</p><p className="mt-1 text-slate-600">Entron Cards<br/>Dar es Salaam, Tanzania</p></div>
                   <div><p className="font-bold text-slate-900">To:</p><p className="mt-1 font-bold">{clientName || "Client Name"}</p>{clientAddress && <p className="text-slate-600">{clientAddress}</p>}{clientPhone && <p className="text-slate-600">{clientPhone}</p>}</div>
                 </div>
                 <table className="mt-5 w-full text-[9px]">
