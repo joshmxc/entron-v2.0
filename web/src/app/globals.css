@@ -240,6 +240,54 @@ main > * { animation: pageIn 0.2s ease; }
   main {
     min-width: 0;
   }
+
+  /* ── Light-theme compatibility for legacy dark-slate utilities ── */
+  :root:not(.dark) [class~="text-slate-100"],
+  :root:not(.dark) [class~="text-slate-200"],
+  :root:not(.dark) [class~="text-slate-300"] {
+    color: #1f2937;
+  }
+
+  :root:not(.dark) [class~="text-slate-400"],
+  :root:not(.dark) [class~="text-slate-500"] {
+    color: #64748b;
+  }
+
+  :root:not(.dark) [class~="border-entron-dark-border"],
+  :root:not(.dark) [class~="divide-entron-dark-border"] {
+    border-color: var(--border);
+  }
+
+  :root:not(.dark) [class~="bg-entron-dark-card"] {
+    background-color: var(--surface);
+  }
+
+  :root:not(.dark) [class~="bg-slate-900"] {
+    background-color: #f8fafc;
+  }
+
+  :root:not(.dark) [class~="bg-slate-900/50"] {
+    background-color: #f1f5f9;
+  }
+
+  :root:not(.dark) [class~="bg-slate-800"] {
+    background-color: #eef2f7;
+  }
+
+  :root:not(.dark) [class~="bg-slate-800/40"],
+  :root:not(.dark) [class~="bg-slate-800/60"] {
+    background-color: #f1f5f9;
+  }
+
+  :root:not(.dark) [class~="bg-slate-950"] {
+    background-color: #eef2f7;
+  }
+
+  :root:not(.dark) .card [class~="text-slate-100"],
+  :root:not(.dark) .card [class~="text-slate-200"],
+  :root:not(.dark) .card [class~="text-slate-300"] {
+    color: #1f2937;
+  }
   .card,
   .stat-card,
   .table-container {
