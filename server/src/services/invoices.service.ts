@@ -390,8 +390,8 @@ export async function sendInvoice(
         invoice.clientPhone,
         defaultMessage,
         options.whatsappAccount,
-        options.whatsappTemplate,
-        options.whatsappMessageParameter
+        options.whatsappTemplate || "wedding_invitation",
+        options.whatsappMessageParameter || "var1"
       );
       await prisma.outboundMessage.create({
         data: {
