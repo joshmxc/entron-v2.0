@@ -174,13 +174,31 @@ export default function InvoicesPage() {
           </div>
           <div className="space-y-3">
             {items.map((item, index) => (
-              <div key={index} className="grid gap-2 rounded-lg border border-entron-dark-border p-3 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
-                <input aria-label="Item name" value={item.name} onChange={(event) => updateItem(index, { name: event.target.value })} placeholder="Item / service" />
-                <input aria-label="Quantity" type="number" min="0" step="0.01" value={item.quantity} onChange={(event) => updateItem(index, { quantity: Number(event.target.value) })} placeholder="Qty" />
-                <input aria-label="Unit price" type="number" min="0" value={item.unitPrice} onChange={(event) => updateItem(index, { unitPrice: Number(event.target.value) })} placeholder="Unit price" />
-                <input aria-label="Tax percent" type="number" min="0" max="100" value={item.taxRate} onChange={(event) => updateItem(index, { taxRate: Number(event.target.value) })} placeholder="Tax %" />
-                <input aria-label="Discount percent" type="number" min="0" max="100" value={item.discountPercent} onChange={(event) => updateItem(index, { discountPercent: Number(event.target.value) })} placeholder="Discount %" />
-              </div>
+              <fieldset key={index} className="rounded-lg border border-entron-dark-border p-3">
+                <legend className="px-2 text-xs font-semibold text-slate-400">Item {index + 1}</legend>
+                <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+                  <label className="input-group">
+                    <span>What are you charging for?</span>
+                    <input aria-label="What are you charging for" value={item.name} onChange={(event) => updateItem(index, { name: event.target.value })} placeholder="e.g. Wedding card design" />
+                  </label>
+                  <label className="input-group">
+                    <span>How many?</span>
+                    <input aria-label="How many" type="number" min="0" step="0.01" value={item.quantity} onChange={(event) => updateItem(index, { quantity: Number(event.target.value) })} placeholder="e.g. 1" />
+                  </label>
+                  <label className="input-group">
+                    <span>Price for one (TZS)</span>
+                    <input aria-label="Price for one" type="number" min="0" value={item.unitPrice} onChange={(event) => updateItem(index, { unitPrice: Number(event.target.value) })} placeholder="e.g. 50000" />
+                  </label>
+                  <label className="input-group">
+                    <span>Tax to add (%)</span>
+                    <input aria-label="Tax to add" type="number" min="0" max="100" value={item.taxRate} onChange={(event) => updateItem(index, { taxRate: Number(event.target.value) })} placeholder="Usually 0 or 18" />
+                  </label>
+                  <label className="input-group">
+                    <span>Discount (%)</span>
+                    <input aria-label="Discount percent" type="number" min="0" max="100" value={item.discountPercent} onChange={(event) => updateItem(index, { discountPercent: Number(event.target.value) })} placeholder="Usually 0" />
+                  </label>
+                </div>
+              </fieldset>
             ))}
             <button type="button" onClick={() => setItems((current) => [...current, { name: "", description: "", quantity: 1, unitPrice: 0, taxRate: 0, discountPercent: 0 }])} className="btn-secondary">
               <Plus className="w-4 h-4" /> Add Item
