@@ -438,7 +438,12 @@ export async function sendInvoice(
         <text x="88" y="1088" font-family="Arial, sans-serif" font-size="12" fill="#64748b">Entrontz@gmail.com  |  +255 620 299 264</text>
       </svg>`;
       const png = await sharp(Buffer.from(svg)).png().toBuffer();
-      const imageUrl = await storeFile("public", `invoices/${invoice.id}/${invoice.invoiceNumber}-${safeName}.png`, png, "image/png");
+      const imageUrl = await storeFile(
+        "public",
+        `invoices/${invoice.id}/${invoice.invoiceNumber}-${safeName}-${Date.now()}.png`,
+        png,
+        "image/png"
+      );
 
       const externalId = await sendWhatsAppMessage(
         invoice.clientPhone,
