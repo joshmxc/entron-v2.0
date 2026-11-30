@@ -397,10 +397,46 @@ export async function sendInvoice(
   if (options.channel === "WHATSAPP" || options.channel === "BOTH") {
     try {
       const safeName = invoice.clientName.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "client";
-      const rows = invoice.items.map((item) =>
-        `<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">${escapeXml(item.name)}</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right">${decimal(item.quantity)}</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right">${decimal(item.unitPrice).toLocaleString("en-TZ")} ${invoice.currency}</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right">${decimal(item.lineTotal).toLocaleString("en-TZ")} ${invoice.currency}</td></tr>`
-      ).join("");
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><rect width="794" height="1123" fill="#ffffff"/><rect x="48" y="48" width="698" height="1027" rx="16" fill="#ffffff" stroke="#e2e8f0"/><text x="88" y="118" font-family="Arial" font-size="36" font-weight="800" fill="#51458F">Entron Cards</text><text x="88" y="158" font-family="Arial" font-size="22" font-weight="700" fill="#1e293b">INVOICE ${escapeXml(invoice.invoiceNumber)}</text><text x="706" y="118" font-family="Arial" font-size="14" text-anchor="end" fill="#64748b">Issued ${invoice.issueDate.toLocaleDateString("en-TZ")}</text><text x="88" y="220" font-family="Arial" font-size="12" font-weight="700" fill="#94a3b8">BILL TO</text><text x="88" y="250" font-family="Arial" font-size="18" font-weight="700" fill="#1e293b">${escapeXml(invoice.clientName)}</text><text x="88" y="276" font-family="Arial" font-size="13" fill="#64748b">${escapeXml(invoice.clientPhone || "")}</text><text x="706" y="220" font-family="Arial" font-size="12" font-weight="700" text-anchor="end" fill="#94a3b8">PAYMENT</text><text x="706" y="250" font-family="Arial" font-size="14" text-anchor="end" fill="#1e293b">${escapeXml(invoice.paymentTerms || "As agreed")}</text><foreignObject x="88" y="320" width="618" height="520"><div xmlns="http://www.w3.org/1999/xhtml"><table style="width:100%;border-collapse:collapse;font-family:Arial;font-size:13px;color:#334155"><thead><tr style="border-bottom:1px solid #cbd5e1;color:#64748b"><th style="text-align:left;padding:10px;border-bottom:1px solid #cbd5e1">Item</th><th style="text-align:right;padding:10px;border-bottom:1px solid #cbd5e1">Qty</th><th style="text-align:right;padding:10px;border-bottom:1px solid #cbd5e1">Price</th><th style="text-align:right;padding:10px;border-bottom:1px solid #cbd5e1">Total</th></tr></thead><tbody>${rows}</tbody></table></div></foreignObject><text x="706" y="900" font-family="Arial" font-size="13" text-anchor="end" fill="#64748b">Subtotal: ${decimal(invoice.subtotal).toLocaleString("en-TZ")} ${invoice.currency}</text><text x="706" y="930" font-family="Arial" font-size="13" text-anchor="end" fill="#64748b">Discount: ${decimal(invoice.discountTotal).toLocaleString("en-TZ")} ${invoice.currency}</text><text x="706" y="960" font-family="Arial" font-size="13" text-anchor="end" fill="#64748b">Tax: ${decimal(invoice.taxTotal).toLocaleString("en-TZ")} ${invoice.currency}</text><text x="706" y="1002" font-family="Arial" font-size="22" font-weight="700" text-anchor="end" fill="#1e293b">Total: ${decimal(invoice.total).toLocaleString("en-TZ")} ${invoice.currency}</text><line x1="88" y1="1040" x2="706" y2="1040" stroke="#51458F" stroke-width="2"/><text x="88" y="1068" font-family="Arial" font-size="13" font-weight="700" fill="#51458F">Contact Us</text><text x="88" y="1088" font-family="Arial" font-size="12" fill="#64748b">Entrontz@gmail.com · +255 620 299 264</text></svg>`;
+      const itemRows = invoice.items.slice(0, 10).map((item, index) => {
+        const y = 360 + index * 48;
+        const name = escapeXml(item.name.length > 28 ? `${item.name.slice(0, 25)}...` : item.name);
+        return `<line x1="88" y1="${y + 24}" x2="706" y2="${y + 24}" stroke="#e2e8f0"/>
+          <text x="88" y="${y}" font-family="Arial" font-size="12" fill="#334155">${name}</text>
+          <text x="430" y="${y}" font-family="Arial" font-size="12" text-anchor="end" fill="#334155">${decimal(item.quantity)}</text>
+          <text x="575" y="${y}" font-family="Arial" font-size="12" text-anchor="end" fill="#334155">${decimal(item.unitPrice).toLocaleString("en-TZ")} ${invoice.currency}</text>
+          <text x="706" y="${y}" font-family="Arial" font-size="12" font-weight="700" text-anchor="end" fill="#1e293b">${decimal(item.lineTotal).toLocaleString("en-TZ")} ${invoice.currency}</text>`;
+      }).join("");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123" viewBox="0 0 794 1123">
+        <rect width="794" height="1123" fill="#ffffff"/>
+        <rect x="48" y="48" width="698" height="1027" rx="16" fill="#ffffff" stroke="#dbe3ef"/>
+        <text x="88" y="118" font-family="Arial, sans-serif" font-size="36" font-weight="800" fill="#51458F">Entron Cards</text>
+        <text x="88" y="158" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#1e293b">INVOICE ${escapeXml(invoice.invoiceNumber)}</text>
+        <text x="706" y="118" font-family="Arial, sans-serif" font-size="14" text-anchor="end" fill="#64748b">Issued ${invoice.issueDate.toLocaleDateString("en-TZ")}</text>
+        <text x="88" y="220" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#94a3b8">BILL TO</text>
+        <text x="88" y="250" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#1e293b">${escapeXml(invoice.clientName)}</text>
+        <text x="88" y="276" font-family="Arial, sans-serif" font-size="13" fill="#64748b">${escapeXml(invoice.clientPhone || "")}</text>
+        <text x="706" y="220" font-family="Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end" fill="#94a3b8">PAYMENT</text>
+        <text x="706" y="250" font-family="Arial, sans-serif" font-size="14" text-anchor="end" fill="#1e293b">${escapeXml(invoice.paymentTerms || "As agreed")}</text>
+        <rect x="88" y="316" width="618" height="44" rx="6" fill="#51458F"/>
+        <text x="100" y="344" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">ITEM</text>
+        <text x="430" y="344" font-family="Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end" fill="#ffffff">QTY</text>
+        <text x="575" y="344" font-family="Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end" fill="#ffffff">UNIT PRICE</text>
+        <text x="694" y="344" font-family="Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end" fill="#ffffff">TOTAL</text>
+        ${itemRows}
+        <rect x="470" y="860" width="236" height="142" rx="8" fill="#f8fafc"/>
+        <text x="488" y="892" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Subtotal</text>
+        <text x="688" y="892" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#334155">${decimal(invoice.subtotal).toLocaleString("en-TZ")} ${invoice.currency}</text>
+        <text x="488" y="924" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Discount</text>
+        <text x="688" y="924" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#334155">${decimal(invoice.discountTotal).toLocaleString("en-TZ")} ${invoice.currency}</text>
+        <text x="488" y="956" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Tax</text>
+        <text x="688" y="956" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#334155">${decimal(invoice.taxTotal).toLocaleString("en-TZ")} ${invoice.currency}</text>
+        <rect x="470" y="974" width="236" height="48" rx="6" fill="#51458F"/>
+        <text x="488" y="1004" font-family="Arial, sans-serif" font-size="15" font-weight="800" fill="#ffffff">TOTAL DUE</text>
+        <text x="688" y="1004" font-family="Arial, sans-serif" font-size="15" font-weight="800" text-anchor="end" fill="#ffffff">${decimal(invoice.total).toLocaleString("en-TZ")} ${invoice.currency}</text>
+        <line x1="88" y1="1040" x2="706" y2="1040" stroke="#51458F" stroke-width="2"/>
+        <text x="88" y="1068" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#51458F">Contact Us</text>
+        <text x="88" y="1088" font-family="Arial, sans-serif" font-size="12" fill="#64748b">Entrontz@gmail.com  |  +255 620 299 264</text>
+      </svg>`;
       const png = await sharp(Buffer.from(svg)).png().toBuffer();
       const imageUrl = await storeFile("public", `invoices/${invoice.id}/${invoice.invoiceNumber}-${safeName}.png`, png, "image/png");
 
