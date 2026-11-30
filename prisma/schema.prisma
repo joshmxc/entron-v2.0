@@ -62,6 +62,25 @@ enum RsvpStatus {
   DECLINED
 }
 
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIAL
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum InvoicePaymentMethod {
+  CASH
+  BANK
+  MPESA
+  AIRTEL_MONEY
+  TIGO_PESA
+  CARD
+  OTHER
+}
+
 // ─── Models ───────────────────────────────────────────────────────────────────
 
 model User {
@@ -85,6 +104,9 @@ model User {
   sentMessages  OutboundMessage[]
   refreshTokens RefreshToken[]
   eventAssignments StaffEventAssignment[]
+  invoiceClients InvoiceClient[]
+  invoicesCreated Invoice[] @relation("InvoiceCreatedBy")
+  invoicePayments InvoicePayment[] @relation("InvoicePaymentRecordedBy")
 
   @@map("users")
 }
@@ -307,4 +329,149 @@ model OfflineSyncLog {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("offline_sync_logs")
+}
+
+model InvoiceSetting {
+  id                 Int      @id @default(1)
+  businessName       String   @default("Entron") @map("business_name")
+  tagline            String?
+  address            String?
+  phone              String?
+  email              String?
+  tin                String?
+  logoUrl            String?  @map("logo_url")
+  accentColor        String   @default("#51458F") @map("accent_color")
+  currency           String   @default("TZS")
+  defaultTaxRate     Decimal  @default(18) @db.Decimal(6, 3) @map("default_tax_rate")
+  defaultPaymentTerms String  @default("Net 14") @map("default_payment_terms")
+  defaultNotes       String?  @map("default_notes")
+  paymentInstructions String? @map("payment_instructions")
+  mobileMoneyNumber  String?  @map("mobile_money_number")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("invoice_settings")
+}
+
+model InvoiceClient {
+  id              String   @id @default(uuid())
+  name            String
+  company         String?
+  phone           String?
+  email           String?
+  address         String?
+  paymentDetails  String?  @map("payment_details")
+  notes           String?
+  createdBy       String   @map("created_by")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  creator   User      @relation(fields: [createdBy], references: [id])
+  invoices  Invoice[]
+
+  @@index([name])
+  @@map("invoice_clients")
+}
+
+model InvoiceCatalogItem {
+  id              String   @id @default(uuid())
+  name            String
+  description     String?
+  unit            String?
+  price           Decimal  @default(0) @db.Decimal(14, 2)
+  taxRate         Decimal  @default(18) @db.Decimal(6, 3) @map("tax_rate")
+  discountPercent Decimal  @default(0) @db.Decimal(6, 3) @map("discount_percent")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("invoice_catalog_items")
+}
+
+model Invoice {
+  id             String        @id @default(uuid())
+  invoiceNumber  String        @unique @map("invoice_number")
+  status         InvoiceStatus @default(DRAFT)
+  issueDate      DateTime      @map("issue_date")
+  dueDate        DateTime?     @map("due_date")
+  clientId       String?       @map("client_id")
+  clientName     String        @map("client_name")
+  clientPhone    String?       @map("client_phone")
+  clientEmail    String?       @map("client_email")
+  clientAddress  String?       @map("client_address")
+  currency       String        @default("TZS")
+  subtotal       Decimal       @default(0) @db.Decimal(14, 2)
+  discountTotal  Decimal       @default(0) @db.Decimal(14, 2) @map("discount_total")
+  taxTotal       Decimal       @default(0) @db.Decimal(14, 2) @map("tax_total")
+  total          Decimal       @default(0) @db.Decimal(14, 2)
+  amountPaid     Decimal       @default(0) @db.Decimal(14, 2) @map("amount_paid")
+  paymentTerms   String?       @map("payment_terms")
+  notes          String?
+  eventId        String?       @map("event_id")
+  createdBy      String        @map("created_by")
+  sentAt         DateTime?     @map("sent_at")
+  voidedAt       DateTime?     @map("voided_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  client   InvoiceClient?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  creator  User                @relation("InvoiceCreatedBy", fields: [createdBy], references: [id])
+  items    InvoiceItem[]
+  payments InvoicePayment[]
+  documents InvoiceDocument[]
+
+  @@index([status])
+  @@index([issueDate])
+  @@index([eventId])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id              String  @id @default(uuid())
+  invoiceId       String  @map("invoice_id")
+  position        Int     @default(0)
+  name            String
+  description     String?
+  quantity        Decimal @db.Decimal(12, 3)
+  unitPrice       Decimal @db.Decimal(14, 2) @map("unit_price")
+  taxRate         Decimal @default(0) @db.Decimal(6, 3) @map("tax_rate")
+  discountPercent Decimal @default(0) @db.Decimal(6, 3) @map("discount_percent")
+  lineTotal       Decimal @default(0) @db.Decimal(14, 2) @map("line_total")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model InvoicePayment {
+  id         String               @id @default(uuid())
+  invoiceId  String               @map("invoice_id")
+  amount     Decimal              @db.Decimal(14, 2)
+  method     InvoicePaymentMethod
+  reference  String?
+  paidAt     DateTime             @default(now()) @map("paid_at")
+  recordedBy String               @map("recorded_by")
+  note       String?
+  createdAt  DateTime             @default(now()) @map("created_at")
+
+  invoice  Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  recorder User    @relation("InvoicePaymentRecordedBy", fields: [recordedBy], references: [id])
+
+  @@index([invoiceId])
+  @@map("invoice_payments")
+}
+
+model InvoiceDocument {
+  id         String   @id @default(uuid())
+  invoiceId  String   @map("invoice_id")
+  docType    String   @map("doc_type")
+  storagePath String  @map("storage_path")
+  fileName   String   @map("file_name")
+  createdBy  String   @map("created_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_documents")
 }

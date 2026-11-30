@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Calendar,
   Palette, UserCog, Settings, LogOut,
-  MessageSquare, Sun, Moon, ScanLine,
+  MessageSquare, Sun, Moon, ScanLine, ReceiptText,
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ const navItems = [
   { href: "/dashboard",   label: "Dashboard",    icon: LayoutDashboard },
   { href: "/events",      label: "Events",        icon: Calendar, staff: true as const },
   { href: "/invitations", label: "Card Design",   icon: Palette, permission: "canDesignCards" as const },
+  { href: "/invoices",    label: "Invoices",      icon: ReceiptText, adminOnly: true },
   { href: "/messages",    label: "Messages/SMS",  icon: MessageSquare, permission: "canSendMessages" as const },
   { href: "/staff",       label: "Staff",         icon: UserCog, adminOnly: true },
   { href: "/settings",    label: "Settings",      icon: Settings },
