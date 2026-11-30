@@ -288,6 +288,51 @@ main > * { animation: pageIn 0.2s ease; }
   :root:not(.dark) .card [class~="text-slate-300"] {
     color: #1f2937;
   }
+
+  :root:not(.dark) .card,
+  :root:not(.dark) .stat-card,
+  :root:not(.dark) .table-container {
+    background-color: #ffffff;
+    color: #1f2937;
+    border-color: #dbe3ef;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+
+  :root:not(.dark) .card h1,
+  :root:not(.dark) .card h2,
+  :root:not(.dark) .card h3,
+  :root:not(.dark) .stat-card h1,
+  :root:not(.dark) .stat-card h2,
+  :root:not(.dark) .stat-card h3,
+  :root:not(.dark) .card p,
+  :root:not(.dark) .stat-card p {
+    color: #1f2937;
+  }
+
+  :root:not(.dark) .card [class*="text-slate-"],
+  :root:not(.dark) .stat-card [class*="text-slate-"],
+  :root:not(.dark) .card [class*="text-slate-"] *,
+  :root:not(.dark) .stat-card [class*="text-slate-"] * {
+    color: #475569;
+  }
+
+  :root:not(.dark) .card [class*="text-slate-100"],
+  :root:not(.dark) .card [class*="text-slate-200"],
+  :root:not(.dark) .stat-card [class*="text-slate-100"],
+  :root:not(.dark) .stat-card [class*="text-slate-200"] {
+    color: #1f2937;
+  }
+
+  :root:not(.dark) {
+    color-scheme: light;
+  }
+
+  :root:not(.dark) body,
+  :root:not(.dark) main,
+  :root:not(.dark) article,
+  :root:not(.dark) section {
+    color: #1f2937;
+  }
   .card,
   .stat-card,
   .table-container {
