@@ -1,5 +1,7 @@
 import { prisma } from "../lib/prisma";
 import { sendSMS, sendWhatsAppMessage } from "../lib/nextsms";
+import sharp from "sharp";
+import { storeFile } from "../lib/storage";
 
 export type InvoiceItemInput = {
   name: string;
@@ -17,6 +19,14 @@ function decimal(value: unknown, fallback = 0) {
 
 function round(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function escapeXml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 export function calculateItems(items: InvoiceItemInput[]) {
@@ -386,12 +396,21 @@ export async function sendInvoice(
 
   if (options.channel === "WHATSAPP" || options.channel === "BOTH") {
     try {
+      const safeName = invoice.clientName.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "client";
+      const rows = invoice.items.map((item) =>
+        `<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">${escapeXml(item.name)}</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right">${decimal(item.quantity)}</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right">${decimal(item.unitPrice).toLocaleString("en-TZ")} ${invoice.currency}</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right">${decimal(item.lineTotal).toLocaleString("en-TZ")} ${invoice.currency}</td></tr>`
+      ).join("");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><rect width="794" height="1123" fill="#ffffff"/><rect x="48" y="48" width="698" height="1027" rx="16" fill="#ffffff" stroke="#e2e8f0"/><text x="88" y="118" font-family="Arial" font-size="38" font-weight="700" fill="#51458F">ENTRON</text><text x="88" y="158" font-family="Arial" font-size="22" font-weight="700" fill="#1e293b">INVOICE ${escapeXml(invoice.invoiceNumber)}</text><text x="706" y="118" font-family="Arial" font-size="14" text-anchor="end" fill="#64748b">Issued ${invoice.issueDate.toLocaleDateString("en-TZ")}</text><text x="88" y="220" font-family="Arial" font-size="12" font-weight="700" fill="#94a3b8">BILL TO</text><text x="88" y="250" font-family="Arial" font-size="18" font-weight="700" fill="#1e293b">${escapeXml(invoice.clientName)}</text><text x="88" y="276" font-family="Arial" font-size="13" fill="#64748b">${escapeXml(invoice.clientPhone || "")}</text><text x="706" y="220" font-family="Arial" font-size="12" font-weight="700" text-anchor="end" fill="#94a3b8">PAYMENT</text><text x="706" y="250" font-family="Arial" font-size="14" text-anchor="end" fill="#1e293b">${escapeXml(invoice.paymentTerms || "As agreed")}</text><foreignObject x="88" y="320" width="618" height="520"><div xmlns="http://www.w3.org/1999/xhtml"><table style="width:100%;border-collapse:collapse;font-family:Arial;font-size:13px;color:#334155"><thead><tr style="border-bottom:1px solid #cbd5e1;color:#64748b"><th style="text-align:left;padding:10px;border-bottom:1px solid #cbd5e1">Item</th><th style="text-align:right;padding:10px;border-bottom:1px solid #cbd5e1">Qty</th><th style="text-align:right;padding:10px;border-bottom:1px solid #cbd5e1">Price</th><th style="text-align:right;padding:10px;border-bottom:1px solid #cbd5e1">Total</th></tr></thead><tbody>${rows}</tbody></table></div></foreignObject><text x="706" y="900" font-family="Arial" font-size="13" text-anchor="end" fill="#64748b">Subtotal: ${decimal(invoice.subtotal).toLocaleString("en-TZ")} ${invoice.currency}</text><text x="706" y="930" font-family="Arial" font-size="13" text-anchor="end" fill="#64748b">Discount: ${decimal(invoice.discountTotal).toLocaleString("en-TZ")} ${invoice.currency}</text><text x="706" y="960" font-family="Arial" font-size="13" text-anchor="end" fill="#64748b">Tax: ${decimal(invoice.taxTotal).toLocaleString("en-TZ")} ${invoice.currency}</text><text x="706" y="1002" font-family="Arial" font-size="22" font-weight="700" text-anchor="end" fill="#1e293b">Total: ${decimal(invoice.total).toLocaleString("en-TZ")} ${invoice.currency}</text></svg>`;
+      const png = await sharp(Buffer.from(svg)).png().toBuffer();
+      const imageUrl = await storeFile("public", `invoices/${invoice.id}/${invoice.invoiceNumber}-${safeName}.png`, png, "image/png");
+
       const externalId = await sendWhatsAppMessage(
         invoice.clientPhone,
         defaultMessage,
         options.whatsappAccount,
         options.whatsappTemplate || "wedding_invitation",
-        options.whatsappMessageParameter || "var1"
+        options.whatsappMessageParameter || "var1",
+        imageUrl
       );
       await prisma.outboundMessage.create({
         data: {
