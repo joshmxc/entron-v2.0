@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, Eye, CalendarDays, CheckCircle2, Clock3, AlertCircle, Send, ImageDown } from "lucide-react";
+import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, CheckCircle2, Clock3, AlertCircle, Send, ImageDown, MoreVertical } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -53,6 +53,7 @@ export default function InvoicesPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | Invoice["status"]>("ALL");
   const [sendMenuId, setSendMenuId] = useState<string | null>(null);
+  const [rowMenuId, setRowMenuId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [saving, setSaving] = useState(false);
   const [clientName, setClientName] = useState("");
@@ -472,33 +473,37 @@ export default function InvoicesPage() {
             </div>
             <div className="flex gap-2">
               <div className="relative">
-                <button type="button" onClick={() => setSendMenuId(sendMenuId === invoice.id ? null : invoice.id)} title="Send invoice" className="p-2 text-slate-400 hover:text-emerald-400"><Send className="h-4 w-4" /></button>
-                {sendMenuId === invoice.id && (
-                  <div className="absolute right-0 top-full z-30 mt-1 w-44 overflow-hidden rounded-lg border border-entron-dark-border bg-slate-900 py-1 shadow-xl">
-                    {(["SMS", "WHATSAPP", "BOTH"] as const).map((channel) => (
-                      <button
-                        key={channel}
-                        type="button"
-                        onClick={() => {
-                          setSendMenuId(null);
-                          void sendInvoice(invoice, channel);
-                        }}
-                        className="block w-full px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"
-                      >
-                        {channel === "BOTH" ? "SMS + WhatsApp" : channel === "SMS" ? "SMS only" : "WhatsApp only"}
-                      </button>
-                    ))}
+                <button
+                  type="button"
+                  onClick={() => setRowMenuId(rowMenuId === invoice.id ? null : invoice.id)}
+                  title="Invoice actions"
+                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </button>
+                {rowMenuId === invoice.id && (
+                  <div className="absolute right-0 top-full z-40 mt-1 w-52 overflow-hidden rounded-lg border border-entron-dark-border bg-slate-900 py-1 shadow-xl">
+                    <button type="button" onClick={() => { setRowMenuId(null); setSendMenuId(invoice.id); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><Send className="h-3.5 w-3.5 text-emerald-400" /> Send invoice</button>
+                    {sendMenuId === invoice.id && (
+                      <div className="border-y border-white/5 py-1">
+                        {(["SMS", "WHATSAPP", "BOTH"] as const).map((channel) => (
+                          <button key={channel} type="button" onClick={() => { setSendMenuId(null); setRowMenuId(null); void sendInvoice(invoice, channel); }} className="block w-full px-6 py-1.5 text-left text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                            {channel === "BOTH" ? "SMS + WhatsApp" : channel === "SMS" ? "SMS only" : "WhatsApp only"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {invoice.status !== "PAID" && invoice.status !== "VOID" && (
+                      <button type="button" onClick={() => { setRowMenuId(null); void addPayment(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><CreditCard className="h-3.5 w-3.5 text-green-400" /> Record payment</button>
+                    )}
+                    <button type="button" onClick={() => { setRowMenuId(null); printInvoice(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><Printer className="h-3.5 w-3.5 text-entron-blue" /> Print / PDF</button>
+                    <button type="button" onClick={() => { setRowMenuId(null); void downloadInvoiceImage(invoice, "png"); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><ImageDown className="h-3.5 w-3.5 text-violet-400" /> Download PNG</button>
+                    <button type="button" onClick={() => { setRowMenuId(null); void downloadInvoiceImage(invoice, "jpeg"); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><ImageDown className="h-3.5 w-3.5 text-violet-400" /> Download JPG</button>
+                    <button type="button" onClick={() => { setRowMenuId(null); void duplicateInvoice(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><Copy className="h-3.5 w-3.5 text-slate-400" /> Duplicate</button>
+                    <button type="button" onClick={() => { setRowMenuId(null); void deleteInvoice(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-red-400 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
                   </div>
                 )}
               </div>
-              <button type="button" onClick={() => duplicateInvoice(invoice)} title="Duplicate invoice" className="p-2 text-slate-400 hover:text-slate-100"><Copy className="h-4 w-4" /></button>
-              {invoice.status !== "PAID" && invoice.status !== "VOID" && (
-                <button type="button" onClick={() => addPayment(invoice)} title="Record payment" className="p-2 text-slate-400 hover:text-green-400"><CreditCard className="h-4 w-4" /></button>
-              )}
-              <button type="button" onClick={() => printInvoice(invoice)} title="Print invoice" className="p-2 text-slate-400 hover:text-entron-blue"><Printer className="h-4 w-4" /></button>
-              <button type="button" onClick={() => void downloadInvoiceImage(invoice, "png")} title="Download PNG" className="p-2 text-slate-400 hover:text-violet-400"><ImageDown className="h-4 w-4" /></button>
-              <button type="button" onClick={() => void downloadInvoiceImage(invoice, "jpeg")} title="Download JPG" className="p-2 text-xs font-bold text-slate-400 hover:text-violet-400">JPG</button>
-              <button type="button" onClick={() => deleteInvoice(invoice)} title="Delete invoice" className="p-2 text-slate-400 hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
             </div>
           </article>
         ))}
