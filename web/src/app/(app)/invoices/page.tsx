@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, Eye, CalendarDays, CheckCircle2, Clock3, AlertCircle, Send } from "lucide-react";
+import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, Eye, CalendarDays, CheckCircle2, Clock3, AlertCircle, Send, ImageDown } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -236,6 +236,63 @@ export default function InvoicesPage() {
     setTimeout(() => popup.print(), 400);
   };
 
+  const downloadInvoiceImage = async (invoice: Invoice, format: "png" | "jpeg") => {
+    const rowHtml = invoice.items.map((item) => `
+      <tr>
+        <td>${item.name}</td>
+        <td style="text-align:right">${item.quantity}</td>
+        <td style="text-align:right">${money(item.unitPrice, invoice.currency)}</td>
+        <td style="text-align:right">${money(item.lineTotal, invoice.currency)}</td>
+      </tr>
+    `).join("");
+
+    const container = document.createElement("div");
+    container.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;min-height:1123px;padding:48px;background:#fff;color:#1e293b;font-family:Arial,sans-serif;box-sizing:border-box;";
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #51458F;padding-bottom:24px">
+        <div><div style="font-size:32px;font-weight:800;color:#51458F">ENTRON</div><div style="margin-top:6px;font-size:18px;font-weight:700">INVOICE</div></div>
+        <div style="text-align:right"><div style="font-size:16px;font-weight:700">${invoice.invoiceNumber}</div><div style="margin-top:8px;color:#64748b;font-size:13px">Issued ${date(invoice.issueDate)}</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:28px;font-size:14px">
+        <div><div style="color:#94a3b8;font-size:11px;font-weight:700;margin-bottom:8px">BILL TO</div><div style="font-weight:700">${invoice.clientName}</div><div style="margin-top:5px;color:#64748b">${invoice.clientPhone || ""}</div></div>
+        <div style="text-align:right"><div style="color:#94a3b8;font-size:11px;font-weight:700;margin-bottom:8px">PAYMENT</div><div>${invoice.paymentTerms || "Net 14"}</div><div style="margin-top:5px;color:#64748b">${invoice.dueDate ? `Due ${date(invoice.dueDate)}` : ""}</div></div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;margin-top:32px;font-size:14px">
+        <thead><tr style="border-bottom:1px solid #cbd5e1;color:#64748b"><th style="text-align:left;padding:10px 0">Item</th><th style="text-align:right;padding:10px 0">Qty</th><th style="text-align:right;padding:10px 0">Price</th><th style="text-align:right;padding:10px 0">Total</th></tr></thead>
+        <tbody>${rowHtml}</tbody>
+      </table>
+      <div style="margin-left:auto;margin-top:28px;width:300px;font-size:14px">
+        <div style="display:flex;justify-content:space-between;padding:6px 0;color:#64748b"><span>Subtotal</span><strong style="color:#1e293b">${money(invoice.subtotal, invoice.currency)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;color:#64748b"><span>Discount</span><strong style="color:#1e293b">${money(invoice.discountTotal, invoice.currency)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;color:#64748b"><span>Tax</span><strong style="color:#1e293b">${money(invoice.taxTotal, invoice.currency)}</strong></div>
+        <div style="display:flex;justify-content:space-between;border-top:2px solid #cbd5e1;margin-top:8px;padding-top:12px;font-size:18px"><span>Total</span><strong>${money(invoice.total, invoice.currency)}</strong></div>
+      </div>
+      ${invoice.notes ? `<div style="margin-top:36px;border-radius:8px;background:#f8fafc;padding:16px;font-size:13px;color:#475569"><strong>Notes:</strong> ${invoice.notes}</div>` : ""}
+    `;
+    document.body.appendChild(container);
+
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(container, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+      });
+      const mime = format === "png" ? "image/png" : "image/jpeg";
+      const link = document.createElement("a");
+      link.download = `${invoice.invoiceNumber}.${format === "png" ? "png" : "jpg"}`;
+      link.href = format === "png"
+        ? canvas.toDataURL(mime)
+        : canvas.toDataURL(mime, 0.95);
+      link.click();
+      setToast(`Invoice downloaded as ${format.toUpperCase()}.`);
+    } catch {
+      setToast("Could not create the invoice image.");
+    } finally {
+      container.remove();
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="page-header">
@@ -439,6 +496,8 @@ export default function InvoicesPage() {
                 <button type="button" onClick={() => addPayment(invoice)} title="Record payment" className="p-2 text-slate-400 hover:text-green-400"><CreditCard className="h-4 w-4" /></button>
               )}
               <button type="button" onClick={() => printInvoice(invoice)} title="Print invoice" className="p-2 text-slate-400 hover:text-entron-blue"><Printer className="h-4 w-4" /></button>
+              <button type="button" onClick={() => void downloadInvoiceImage(invoice, "png")} title="Download PNG" className="p-2 text-slate-400 hover:text-violet-400"><ImageDown className="h-4 w-4" /></button>
+              <button type="button" onClick={() => void downloadInvoiceImage(invoice, "jpeg")} title="Download JPG" className="p-2 text-xs font-bold text-slate-400 hover:text-violet-400">JPG</button>
               <button type="button" onClick={() => deleteInvoice(invoice)} title="Delete invoice" className="p-2 text-slate-400 hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
             </div>
           </article>
