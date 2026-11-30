@@ -106,5 +106,7 @@ router.post("/:id/payments", validateBody(z.object({
   paidAt: z.string().optional(),
   note: z.string().optional(),
 })), ctrl.payment);
+router.post("/:id/duplicate", ctrl.duplicate);
+router.delete("/:id", requireAdmin, ctrl.remove);
 
 export default router;

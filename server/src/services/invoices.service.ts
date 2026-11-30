@@ -299,3 +299,37 @@ export async function addPayment(id: string, data: {
     });
   });
 }
+
+export async function deleteInvoice(id: string) {
+  await prisma.invoice.delete({ where: { id } });
+}
+
+export async function duplicateInvoice(id: string, userId: string) {
+  const invoice = await prisma.invoice.findUnique({
+    where: { id },
+    include: { items: { orderBy: { position: "asc" } } },
+  });
+  if (!invoice) throw { status: 404, message: "Invoice not found" };
+
+  return createInvoice({
+    clientId: invoice.clientId ?? undefined,
+    clientName: invoice.clientName,
+    clientPhone: invoice.clientPhone ?? undefined,
+    clientEmail: invoice.clientEmail ?? undefined,
+    clientAddress: invoice.clientAddress ?? undefined,
+    issueDate: new Date().toISOString().slice(0, 10),
+    dueDate: invoice.dueDate?.toISOString().slice(0, 10),
+    currency: invoice.currency,
+    paymentTerms: invoice.paymentTerms ?? undefined,
+    notes: invoice.notes ?? undefined,
+    eventId: invoice.eventId ?? undefined,
+    items: invoice.items.map((item) => ({
+      name: item.name,
+      description: item.description ?? undefined,
+      quantity: Number(item.quantity),
+      unitPrice: Number(item.unitPrice),
+      taxRate: Number(item.taxRate),
+      discountPercent: Number(item.discountPercent),
+    })),
+  }, userId);
+}

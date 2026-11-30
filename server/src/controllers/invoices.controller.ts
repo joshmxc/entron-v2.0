@@ -61,3 +61,12 @@ export async function status(req: Request, res: Response) {
 export async function payment(req: Request, res: Response) {
   res.json({ success: true, data: await service.addPayment(req.params.id, req.body, req.user!.sub) });
 }
+
+export async function duplicate(req: Request, res: Response) {
+  res.status(201).json({ success: true, data: await service.duplicateInvoice(req.params.id, req.user!.sub) });
+}
+
+export async function remove(req: Request, res: Response) {
+  await service.deleteInvoice(req.params.id);
+  res.json({ success: true, message: "Invoice deleted" });
+}

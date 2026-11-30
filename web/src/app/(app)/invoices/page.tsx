@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2 } from "lucide-react";
+import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, Eye, CalendarDays, CheckCircle2, Clock3, AlertCircle } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -51,6 +51,7 @@ export default function InvoicesPage() {
   const invoices: Invoice[] = data?.data ?? [];
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | Invoice["status"]>("ALL");
   const [toast, setToast] = useState("");
   const [saving, setSaving] = useState(false);
   const [clientName, setClientName] = useState("");
@@ -94,8 +95,24 @@ export default function InvoicesPage() {
   }, [items]);
 
   const filtered = invoices.filter((invoice) =>
-    `${invoice.invoiceNumber} ${invoice.clientName} ${invoice.status}`.toLowerCase().includes(search.toLowerCase())
+    (statusFilter === "ALL" || invoice.status === statusFilter)
+    && `${invoice.invoiceNumber} ${invoice.clientName} ${invoice.status}`.toLowerCase().includes(search.toLowerCase())
   );
+
+  const metrics = useMemo(() => {
+    const billed = invoices
+      .filter((invoice) => invoice.status !== "DRAFT" && invoice.status !== "VOID")
+      .reduce((sum, invoice) => sum + Number(invoice.total || 0), 0);
+    const outstanding = invoices
+      .filter((invoice) => ["DRAFT", "SENT", "PARTIAL", "OVERDUE"].includes(invoice.status))
+      .reduce((sum, invoice) => sum + Math.max(0, Number(invoice.total || 0) - Number(invoice.amountPaid || 0)), 0);
+    const overdue = invoices.filter((invoice) => {
+      if (!invoice.dueDate || ["PAID", "VOID"].includes(invoice.status)) return false;
+      return new Date(invoice.dueDate).getTime() < Date.now();
+    }).length;
+    const paid = invoices.filter((invoice) => invoice.status === "PAID").length;
+    return { billed, outstanding, overdue, paid };
+  }, [invoices]);
 
   const updateItem = (index: number, patch: Partial<InvoiceItem>) => {
     setItems((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item));
@@ -158,6 +175,27 @@ export default function InvoicesPage() {
     }
   };
 
+  const duplicateInvoice = async (invoice: Invoice) => {
+    try {
+      await api.post(`/invoices/${invoice.id}/duplicate`);
+      await mutate();
+      setToast("Invoice duplicated.");
+    } catch {
+      setToast("Could not duplicate the invoice.");
+    }
+  };
+
+  const deleteInvoice = async (invoice: Invoice) => {
+    if (!window.confirm(`Delete invoice ${invoice.invoiceNumber}?`)) return;
+    try {
+      await api.delete(`/invoices/${invoice.id}`);
+      await mutate();
+      setToast("Invoice deleted.");
+    } catch {
+      setToast("Could not delete the invoice.");
+    }
+  };
+
   const printInvoice = (invoice: Invoice) => {
     const rowHtml = invoice.items.map((item) => `
       <tr><td>${item.name}</td><td>${item.quantity}</td><td>${money(item.unitPrice, invoice.currency)}</td><td>${money(item.lineTotal, invoice.currency)}</td></tr>
@@ -190,6 +228,23 @@ export default function InvoicesPage() {
         <button type="button" onClick={() => setShowForm((value) => !value)} className="btn-primary">
           <Plus className="w-4 h-4" /> New Invoice
         </button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Total billed", value: money(metrics.billed), icon: <ReceiptText className="h-5 w-5" />, color: "text-entron-blue bg-entron-blue/10" },
+          { label: "Outstanding", value: money(metrics.outstanding), icon: <Clock3 className="h-5 w-5" />, color: "text-amber-400 bg-amber-400/10" },
+          { label: "Overdue", value: `${metrics.overdue} invoices`, icon: <AlertCircle className="h-5 w-5" />, color: "text-red-400 bg-red-400/10" },
+          { label: "Paid", value: `${metrics.paid} invoices`, icon: <CheckCircle2 className="h-5 w-5" />, color: "text-emerald-400 bg-emerald-400/10" },
+        ].map((metric) => (
+          <div key={metric.label} className="card flex items-center gap-3">
+            <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${metric.color}`}>{metric.icon}</div>
+            <div>
+              <p className="text-xs text-slate-400">{metric.label}</p>
+              <p className="mt-0.5 font-semibold text-slate-100">{metric.value}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
       {showForm && (
@@ -307,9 +362,24 @@ export default function InvoicesPage() {
         </section>
       )}
 
-      <div className="flex items-center gap-2 rounded-lg border border-entron-dark-border px-3">
-        <Search className="w-4 h-4 text-slate-500" />
-        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search invoices" className="!border-0" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 overflow-x-auto rounded-lg border border-entron-dark-border p-1">
+          {(["ALL", "DRAFT", "SENT", "PARTIAL", "PAID", "OVERDUE", "VOID"] as const).map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition ${statusFilter === status ? "bg-entron-blue text-white" : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"}`}
+            >
+              {status === "ALL" ? "All" : status.charAt(0) + status.slice(1).toLowerCase()}
+              {status !== "ALL" && <span className="ml-1 text-[10px] opacity-70">({invoices.filter((invoice) => invoice.status === status).length})</span>}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 rounded-lg border border-entron-dark-border px-3">
+          <Search className="w-4 h-4 text-slate-500" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search invoices" className="!border-0" />
+        </div>
       </div>
 
       {error && <p className="text-sm text-red-400">Could not load invoices. Please refresh and try again.</p>}
@@ -326,10 +396,12 @@ export default function InvoicesPage() {
               <p className="text-xs text-slate-400">Paid {money(invoice.amountPaid, invoice.currency)}</p>
             </div>
             <div className="flex gap-2">
+              <button type="button" onClick={() => duplicateInvoice(invoice)} title="Duplicate invoice" className="p-2 text-slate-400 hover:text-slate-100"><Copy className="h-4 w-4" /></button>
               {invoice.status !== "PAID" && invoice.status !== "VOID" && (
                 <button type="button" onClick={() => addPayment(invoice)} title="Record payment" className="p-2 text-slate-400 hover:text-green-400"><CreditCard className="h-4 w-4" /></button>
               )}
               <button type="button" onClick={() => printInvoice(invoice)} title="Print invoice" className="p-2 text-slate-400 hover:text-entron-blue"><Printer className="h-4 w-4" /></button>
+              <button type="button" onClick={() => deleteInvoice(invoice)} title="Delete invoice" className="p-2 text-slate-400 hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
             </div>
           </article>
         ))}
