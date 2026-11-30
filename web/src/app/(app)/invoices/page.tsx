@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, CheckCircle2, Clock3, AlertCircle, Send, ImageDown, MoreVertical } from "lucide-react";
+import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2, Copy, CheckCircle2, Clock3, AlertCircle, Send, ImageDown, MoreVertical, Pencil } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -57,6 +57,7 @@ export default function InvoicesPage() {
   const [rowMenuId, setRowMenuId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
   const [clientAddress, setClientAddress] = useState("");
@@ -121,6 +122,26 @@ export default function InvoicesPage() {
     setItems((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item));
   };
 
+  const editInvoice = (invoice: Invoice) => {
+    setEditingId(invoice.id);
+    setClientName(invoice.clientName);
+    setClientPhone(invoice.clientPhone ?? "");
+    setClientAddress(invoice.clientAddress ?? "");
+    setDueDate(invoice.dueDate ? invoice.dueDate.slice(0, 10) : "");
+    setPaymentTerms(invoice.paymentTerms ?? "Net 14");
+    setNotes(invoice.notes ?? "");
+    setItems(invoice.items.map((item) => ({
+      name: item.name,
+      description: item.description ?? "",
+      quantity: Number(item.quantity),
+      unitPrice: Number(item.unitPrice),
+      taxRate: Number(item.taxRate),
+      discountPercent: Number(item.discountPercent),
+    })));
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const createInvoice = async () => {
     if (!clientName.trim()) {
       setToast("Enter the client name.");
@@ -132,26 +153,34 @@ export default function InvoicesPage() {
     }
     setSaving(true);
     try {
-      await api.post("/invoices", {
+      const payload = {
         clientName: clientName.trim(),
         clientPhone: clientPhone.trim() || undefined,
         clientAddress: clientAddress.trim() || undefined,
-        issueDate: new Date().toISOString().slice(0, 10),
+        issueDate: editingId
+          ? (invoices.find((invoice) => invoice.id === editingId)?.issueDate.slice(0, 10) ?? new Date().toISOString().slice(0, 10))
+          : new Date().toISOString().slice(0, 10),
         dueDate: dueDate || undefined,
         currency: "TZS",
         paymentTerms,
         notes,
         items,
-      });
+      };
+      if (editingId) {
+        await api.patch(`/invoices/${editingId}`, payload);
+      } else {
+        await api.post("/invoices", payload);
+      }
       await mutate();
       setShowForm(false);
+      setEditingId(null);
       setClientName("");
       setClientPhone("");
       setClientAddress("");
       setDueDate("");
       setNotes("");
       setItems([{ name: "", description: "", quantity: 1, unitPrice: 0, taxRate: 0, discountPercent: 0 }]);
-      setToast("Invoice created successfully.");
+      setToast(editingId ? "Invoice updated successfully." : "Invoice created successfully.");
     } catch (caught) {
       const message = (caught as { response?: { data?: { error?: string } } })?.response?.data?.error;
       setToast(message || "Could not create invoice.");
@@ -327,8 +356,11 @@ export default function InvoicesPage() {
           <h1 className="page-title">Invoices</h1>
           <p className="text-sm text-slate-400">Create invoices, record payments, and print receipts.</p>
         </div>
-        <button type="button" onClick={() => setShowForm((value) => !value)} className="btn-primary">
-          <Plus className="w-4 h-4" /> New Invoice
+        <button type="button" onClick={() => {
+          setEditingId(null);
+          setShowForm((value) => !value);
+        }} className="btn-primary">
+          <Plus className="w-4 h-4" /> {showForm && !editingId ? "Close" : "New Invoice"}
         </button>
       </div>
 
@@ -352,7 +384,7 @@ export default function InvoicesPage() {
       {showForm && (
         <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_440px]">
           <div className="card space-y-4">
-            <h2 className="font-semibold text-slate-100">New Invoice</h2>
+            <h2 className="font-semibold text-slate-100">{editingId ? "Edit Invoice" : "New Invoice"}</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <label className="input-group"><span>Client Name</span><input value={clientName} onChange={(event) => setClientName(event.target.value)} /></label>
               <label className="input-group"><span>Phone</span><input value={clientPhone} onChange={(event) => setClientPhone(event.target.value)} /></label>
@@ -395,7 +427,9 @@ export default function InvoicesPage() {
             <label className="input-group"><span>Notes</span><textarea value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
             <div className="flex gap-3">
               <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1">Cancel</button>
-              <button type="button" disabled={saving} onClick={createInvoice} className="btn-primary flex-1">{saving ? "Creating..." : "Create Invoice"}</button>
+              <button type="button" disabled={saving} onClick={createInvoice} className="btn-primary flex-1">
+                {saving ? (editingId ? "Saving..." : "Creating...") : (editingId ? "Save Changes" : "Create Invoice")}
+              </button>
             </div>
           </div>
 
@@ -503,7 +537,7 @@ export default function InvoicesPage() {
                       <button type="button" onClick={() => { setRowMenuId(null); void addPayment(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><CreditCard className="h-3.5 w-3.5 text-green-400" /> Record payment</button>
                     )}
                     <button type="button" onClick={() => { setRowMenuId(null); printInvoice(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><Printer className="h-3.5 w-3.5 text-entron-blue" /> Print / PDF</button>
-                    <button type="button" onClick={() => { setRowMenuId(null); void downloadInvoiceImage(invoice, "png"); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><ImageDown className="h-3.5 w-3.5 text-violet-400" /> Download PNG</button>
+                    <button type="button" onClick={() => { setRowMenuId(null); editInvoice(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><Pencil className="h-3.5 w-3.5 text-amber-400" /> Edit Invoice</button>
                     <button type="button" onClick={() => { setRowMenuId(null); void downloadInvoiceImage(invoice, "jpeg"); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><ImageDown className="h-3.5 w-3.5 text-violet-400" /> Download JPG</button>
                     <button type="button" onClick={() => { setRowMenuId(null); void duplicateInvoice(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800"><Copy className="h-3.5 w-3.5 text-slate-400" /> Duplicate</button>
                     <button type="button" onClick={() => { setRowMenuId(null); void deleteInvoice(invoice); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-red-400 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
