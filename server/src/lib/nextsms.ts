@@ -315,7 +315,13 @@ export async function sendWhatsAppMessage(
     `${BASE_URL}/whatsapp/v2/text/single`,
     payload,
     { headers: headers(), timeout: 15_000 }
-  );
+  ).catch((err) => {
+    const axErr = err as AxiosError;
+    const detail = axErr.response?.data
+      ? JSON.stringify(axErr.response.data)
+      : axErr.message;
+    throw new Error(`NextSMS WhatsApp rejected the request: ${detail}`);
+  });
 
   const msg = res.data?.messages?.[0];
   const groupName = String(msg?.status?.groupName ?? "").toUpperCase();
