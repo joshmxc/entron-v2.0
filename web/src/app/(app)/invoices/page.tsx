@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Plus, ReceiptText, Search, CreditCard, Printer, Trash2 } from "lucide-react";
 import api from "@/lib/api";
@@ -62,6 +62,36 @@ export default function InvoicesPage() {
   const [items, setItems] = useState<InvoiceItem[]>([
     { name: "", description: "", quantity: 1, unitPrice: 0, taxRate: 0, discountPercent: 0 },
   ]);
+
+  const preview = useMemo(() => {
+    let subtotal = 0;
+    let discountTotal = 0;
+    let taxTotal = 0;
+    const previewItems = items.map((item) => {
+      const quantity = Math.max(0, Number(item.quantity) || 0);
+      const unitPrice = Math.max(0, Number(item.unitPrice) || 0);
+      const taxRate = Math.max(0, Number(item.taxRate) || 0);
+      const discountPercent = Math.min(100, Math.max(0, Number(item.discountPercent) || 0));
+      const base = quantity * unitPrice;
+      const discount = base * discountPercent / 100;
+      const taxable = base - discount;
+      const tax = taxable * taxRate / 100;
+      subtotal += base;
+      discountTotal += discount;
+      taxTotal += tax;
+      return {
+        ...item,
+        lineTotal: taxable + tax,
+      };
+    });
+    return {
+      items: previewItems,
+      subtotal,
+      discountTotal,
+      taxTotal,
+      total: subtotal - discountTotal + taxTotal,
+    };
+  }, [items]);
 
   const filtered = invoices.filter((invoice) =>
     `${invoice.invoiceNumber} ${invoice.clientName} ${invoice.status}`.toLowerCase().includes(search.toLowerCase())
@@ -163,16 +193,17 @@ export default function InvoicesPage() {
       </div>
 
       {showForm && (
-        <section className="card space-y-4">
-          <h2 className="font-semibold text-slate-100">New Invoice</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="input-group"><span>Client Name</span><input value={clientName} onChange={(event) => setClientName(event.target.value)} /></label>
-            <label className="input-group"><span>Phone</span><input value={clientPhone} onChange={(event) => setClientPhone(event.target.value)} /></label>
-            <label className="input-group md:col-span-2"><span>Address</span><input value={clientAddress} onChange={(event) => setClientAddress(event.target.value)} /></label>
-            <label className="input-group"><span>Due Date</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
-            <label className="input-group"><span>Payment Terms</span><input value={paymentTerms} onChange={(event) => setPaymentTerms(event.target.value)} /></label>
-          </div>
-          <div className="space-y-3">
+        <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_440px]">
+          <div className="card space-y-4">
+            <h2 className="font-semibold text-slate-100">New Invoice</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="input-group"><span>Client Name</span><input value={clientName} onChange={(event) => setClientName(event.target.value)} /></label>
+              <label className="input-group"><span>Phone</span><input value={clientPhone} onChange={(event) => setClientPhone(event.target.value)} /></label>
+              <label className="input-group md:col-span-2"><span>Address</span><input value={clientAddress} onChange={(event) => setClientAddress(event.target.value)} /></label>
+              <label className="input-group"><span>Due Date</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
+              <label className="input-group"><span>Payment Terms</span><input value={paymentTerms} onChange={(event) => setPaymentTerms(event.target.value)} /></label>
+            </div>
+            <div className="space-y-3">
             {items.map((item, index) => (
               <fieldset key={index} className="rounded-lg border border-entron-dark-border p-3">
                 <legend className="px-2 text-xs font-semibold text-slate-400">Item {index + 1}</legend>
@@ -203,12 +234,76 @@ export default function InvoicesPage() {
             <button type="button" onClick={() => setItems((current) => [...current, { name: "", description: "", quantity: 1, unitPrice: 0, taxRate: 0, discountPercent: 0 }])} className="btn-secondary">
               <Plus className="w-4 h-4" /> Add Item
             </button>
+            </div>
+            <label className="input-group"><span>Notes</span><textarea value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1">Cancel</button>
+              <button type="button" disabled={saving} onClick={createInvoice} className="btn-primary flex-1">{saving ? "Creating..." : "Create Invoice"}</button>
+            </div>
           </div>
-          <label className="input-group"><span>Notes</span><textarea value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
-          <div className="flex gap-3">
-            <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1">Cancel</button>
-            <button type="button" disabled={saving} onClick={createInvoice} className="btn-primary flex-1">{saving ? "Creating..." : "Create Invoice"}</button>
-          </div>
+
+          <aside className="xl:sticky xl:top-6">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-slate-200">Live Invoice Preview</h3>
+              <span className="text-xs text-slate-500">A4</span>
+            </div>
+            <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-lg border border-entron-dark-border bg-white text-slate-900 shadow-2xl">
+              <div className="border-b border-slate-200 p-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xl font-bold text-[#51458F]">ENTRON</p>
+                    <p className="text-xs text-slate-500">INVOICE</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs font-semibold">INV — DRAFT</p>
+                    <p className="mt-1 text-xs text-slate-500">{date(new Date().toISOString())}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="p-5">
+                <div className="grid grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <p className="mb-1 font-semibold text-slate-400">BILL TO</p>
+                    <p className="font-semibold">{clientName || "Client Name"}</p>
+                    {clientPhone && <p className="text-slate-500">{clientPhone}</p>}
+                    {clientAddress && <p className="text-slate-500">{clientAddress}</p>}
+                  </div>
+                  <div className="text-right">
+                    <p className="mb-1 font-semibold text-slate-400">PAYMENT</p>
+                    <p>{paymentTerms || "Net 14"}</p>
+                    {dueDate && <p className="text-slate-500">Due {date(dueDate)}</p>}
+                  </div>
+                </div>
+                <table className="mt-5 w-full text-xs">
+                  <thead>
+                    <tr className="border-y border-slate-200 text-slate-500">
+                      <th className="py-2 text-left">Item</th>
+                      <th className="py-2 text-right">Qty</th>
+                      <th className="py-2 text-right">Price</th>
+                      <th className="py-2 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.items.map((item, index) => (
+                      <tr key={index} className="border-b border-slate-100">
+                        <td className="py-2 pr-2">{item.name || `Item ${index + 1}`}</td>
+                        <td className="py-2 text-right">{item.quantity}</td>
+                        <td className="py-2 text-right">{money(item.unitPrice)}</td>
+                        <td className="py-2 text-right">{money(item.lineTotal)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="ml-auto mt-5 w-52 space-y-1 text-xs">
+                  <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><strong>{money(preview.subtotal)}</strong></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Discount</span><strong>{money(preview.discountTotal)}</strong></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Tax</span><strong>{money(preview.taxTotal)}</strong></div>
+                  <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm"><span>Total</span><strong>{money(preview.total)}</strong></div>
+                </div>
+                {notes && <p className="mt-5 rounded bg-slate-50 p-3 text-xs text-slate-600"><strong>Notes:</strong> {notes}</p>}
+              </div>
+            </div>
+          </aside>
         </section>
       )}
 
