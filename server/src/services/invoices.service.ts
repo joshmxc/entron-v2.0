@@ -368,6 +368,14 @@ export async function sendInvoice(
   const defaultMessage =
     `Hi ${invoice.clientName},\n` +
     `Your invoice ${invoice.invoiceNumber} for ${decimal(invoice.total).toLocaleString("en-TZ")} ${invoice.currency} is ready.\n` +
+    `Items:\n` +
+    invoice.items.map((item) =>
+      `- ${item.name}: ${decimal(item.quantity)} x ${decimal(item.unitPrice).toLocaleString("en-TZ")} ${invoice.currency} = ${decimal(item.lineTotal).toLocaleString("en-TZ")} ${invoice.currency}`
+    ).join("\n") +
+    `\nSubtotal: ${decimal(invoice.subtotal).toLocaleString("en-TZ")} ${invoice.currency}\n` +
+    `Discount: ${decimal(invoice.discountTotal).toLocaleString("en-TZ")} ${invoice.currency}\n` +
+    `Tax: ${decimal(invoice.taxTotal).toLocaleString("en-TZ")} ${invoice.currency}\n` +
+    `Total: ${decimal(invoice.total).toLocaleString("en-TZ")} ${invoice.currency}\n` +
     `Due: ${invoice.dueDate ? invoice.dueDate.toLocaleDateString("en-TZ") : "As agreed"}.\n` +
     `${options.message ? `\n${options.message}` : ""}`;
 
