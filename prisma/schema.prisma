@@ -333,7 +333,7 @@ model OfflineSyncLog {
 
 model InvoiceSetting {
   id                 Int      @id @default(1)
-  businessName       String   @default("Entron") @map("business_name")
+  businessName       String   @default("Entron Cards") @map("business_name")
   tagline            String?
   address            String?
   phone              String?
