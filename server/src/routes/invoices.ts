@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { z } from "zod";
-import { authenticate, requireAdmin, requirePermission, requireStaff } from "../middleware/auth";
+import { authenticate, requireAdmin, requirePermission } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import * as ctrl from "../controllers/invoices.controller";
 
 const router = Router();
-router.use(authenticate, requireStaff);
+router.use(authenticate, requireAdmin);
 
 const nullableString = z.string().nullable().optional();
 const itemSchema = z.object({
