@@ -234,7 +234,10 @@ export default function InvoicesPage() {
       return;
     }
     try {
-      const response = await api.post(`/invoices/${invoice.id}/send`, { channel });
+      const response = await api.post(`/invoices/${invoice.id}/send`, {
+        channel,
+        senderId: "Entroncards",
+      });
       const sent = response.data.data?.sent ?? 0;
       const failed = response.data.data?.failed ?? 0;
       await mutate();
