@@ -1,6 +1,24 @@
 import axios from "axios";
 import { useAuthStore } from "@/store/authStore";
 
+let refreshPromise: Promise<string> | null = null;
+
+async function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post("/api/v1/auth/refresh", {}, { withCredentials: true })
+      .then((res) => {
+        const accessToken = res.data.data.accessToken as string;
+        useAuthStore.getState().setAccessToken(accessToken);
+        return accessToken;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
 const api = axios.create({
   baseURL: "/api/v1",
   withCredentials: true,
@@ -21,9 +39,7 @@ api.interceptors.response.use(
     if (err.response?.status === 401 && !original._retry) {
       original._retry = true;
       try {
-        const res = await axios.post("/api/v1/auth/refresh", {}, { withCredentials: true });
-        const { accessToken } = res.data.data;
-        useAuthStore.getState().setAccessToken(accessToken);
+        const accessToken = await refreshAccessToken();
         original.headers.Authorization = `Bearer ${accessToken}`;
         return api(original);
       } catch {
