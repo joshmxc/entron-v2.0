@@ -29,6 +29,12 @@ import { prisma } from "../lib/prisma";
  * The admin panel uses this to show whether SMS is ready.
  */
 export async function getStatus(_req: Request, res: Response): Promise<void> {
+  const configuredSenderIds = [
+    "Entroncards",
+    ...config.nextsms.senderIds,
+  ].filter((senderId, index, all) =>
+    senderId && all.indexOf(senderId) === index
+  );
   res.json({
     success: true,
     data: {
@@ -36,10 +42,8 @@ export async function getStatus(_req: Request, res: Response): Promise<void> {
       baseUrl:      "https://messaging-service.co.tz",
       configured:   isNextSmsConfigured(),
       apiTokenSet:  !!config.nextsms.apiToken,
-      senderId:     config.nextsms.senderId || "SENDOFF",
-      senderIds:    config.nextsms.senderIds.length
-        ? config.nextsms.senderIds
-        : [config.nextsms.senderId].filter(Boolean),
+      senderId:     "Entroncards",
+      senderIds:    configuredSenderIds,
       whatsappConfigured: isNextSmsWhatsAppConfigured(),
       whatsappAccount: config.nextsms.whatsappAccount,
       whatsappAccounts: config.nextsms.whatsappAccounts,
@@ -175,7 +179,7 @@ export async function testSMS(req: Request, res: Response): Promise<void> {
 
   const testMessage =
     `[Entron] SMS test successful! ` +
-    `Sender: ${config.nextsms.senderId || "SENDOFF"} | ` +
+    `Sender: Entroncards | ` +
     new Date().toLocaleTimeString("en-GB");
 
   try {

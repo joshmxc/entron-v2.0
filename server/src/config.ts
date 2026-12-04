@@ -85,9 +85,9 @@ export const config = {
   nextsms: {
     apiToken: optional("NEXTSMS_API_TOKEN", ""),
     baseUrl: optional("NEXTSMS_BASE_URL", "https://messaging-service.co.tz/api"),
-    senderId: optional("NEXTSMS_SENDER_ID", "SENDOFF"),
+    senderId: optional("NEXTSMS_SENDER_ID", "Entroncards"),
     senderIds: (
-      optional("NEXTSMS_SENDER_IDS", "SENDOFF,HARUSI,KIKAO,MICHANGO")
+      optional("NEXTSMS_SENDER_IDS", "Entroncards,SENDOFF,HARUSI,KIKAO,MICHANGO")
         .split(",")
         .map((senderId) => senderId.trim())
         .filter(Boolean)

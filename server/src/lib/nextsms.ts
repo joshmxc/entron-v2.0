@@ -92,7 +92,7 @@ export async function sendSMS(to: string, text: string, senderId?: string): Prom
   }
 
   const payload = {
-    from: senderId || config.nextsms.senderId,
+    from: senderId || "Entroncards",
     to:   [dest],
     text,
   };
@@ -164,7 +164,7 @@ export async function sendBulkSMS(
 
   const payload: Record<string, unknown> = {
     messages: messages.map((m) => ({
-      from: senderId || config.nextsms.senderId,
+      from: senderId || "Entroncards",
       to:   normalizePhone(m.to),
       text: m.text,
     })),
