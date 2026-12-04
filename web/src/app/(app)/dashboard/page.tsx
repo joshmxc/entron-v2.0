@@ -47,13 +47,13 @@ export default function DashboardPage() {
 
   const { data: stats } = useSWR(
     activeEvent ? `/dashboard/${isAdmin ? "admin" : "staff"}?eventId=${activeEvent.id}` : null,
-    fetcher, { refreshInterval: 5000 }
+    fetcher, { refreshInterval: 15000, revalidateOnFocus: false }
   );
 
   const { data: scansResult } = useSWR(
     activeEvent ? `/scans?eventId=${activeEvent.id}&pageSize=6` : null,
     fetcher,
-    { refreshInterval: 5000 }
+    { refreshInterval: 15000, revalidateOnFocus: false }
   );
   const dashboardScans = scansResult?.data ?? recentScans;
 

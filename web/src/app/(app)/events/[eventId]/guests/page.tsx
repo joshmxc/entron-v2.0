@@ -37,13 +37,13 @@ export default function GuestsPage({ params }: { params: Promise<{ eventId: stri
   if (filter === "out") query.set("checkedIn", "false");
 
   const listKey = `/events/${eventId}/guests?${query}`;
-  const { data, error, isLoading, mutate } = useSWR(listKey, fetcher, { refreshInterval: 10000 });
+  const { data, error, isLoading, mutate } = useSWR(listKey, fetcher, { refreshInterval: 30000, revalidateOnFocus: false });
   const { data: eventData } = useSWR(`/events/${eventId}`, fetcher);
   const isAdmin = user?.role === "ADMIN";
   const { data: duplicateData, error: duplicateError, mutate: mutateDuplicates } = useSWR(
     isAdmin ? `/events/${eventId}/guests/duplicates` : null,
     fetcher,
-    { refreshInterval: 15000 }
+    { refreshInterval: 60000, revalidateOnFocus: false }
   );
   const guests = data?.data ?? [];
   const total = data?.total ?? 0;
