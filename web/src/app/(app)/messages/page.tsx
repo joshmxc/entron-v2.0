@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import useSWR from "swr";
 import {
   Send, MessageSquare, Phone, CheckCircle2, XCircle,
-  Clock, Search, Users, User, Loader2, WalletCards, RefreshCw,
+  Clock, Search, Users, User, Loader2,
 } from "lucide-react";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -36,7 +36,7 @@ const TYPE_COLOR: Record<GuestType, string> = { SINGLE: "badge-blue", DOUBLE: "b
 
 const CHANNEL_OPTIONS: { value: Channel; label: string; icon: React.ReactNode; color: string }[] = [
   { value: "SMS",      label: "SMS",            icon: <Phone className="w-4 h-4" />,         color: "border-blue-500 bg-blue-500/10 text-blue-400" },
-  { value: "WHATSAPP", label: "WhatsApp",       icon: <MessageSquare className="w-4 h-4" />, color: "border-green-500 bg-green-500/10 text-green-400" },
+  { value: "WHATSAPP", label: "WhatsApp",       icon: <MessageSquare className="w-4 h-4" />, color: "border-green-500 bg-blue-500/10 text-blue-400" },
   { value: "BOTH",     label: "SMS + WhatsApp", icon: <Send className="w-4 h-4" />,          color: "border-purple-500 bg-purple-500/10 text-purple-400" },
 ];
 
@@ -55,7 +55,7 @@ export default function MessagesPage() {
 
   const { data: guestsData } = useSWR(eventId ? `/events/${eventId}/messages/guests` : null, fetcher);
   const { data: historyData, mutate: mutateHistory } = useSWR(eventId ? `/events/${eventId}/messages?pageSize=200` : null, fetcher);
-  const { data: balanceData, mutate: mutateBalance, isValidating: balanceValidating } = useSWR(eventId ? `/events/${eventId}/messages/balance` : null, fetcher);
+  const { data: balanceData } = useSWR(eventId ? `/events/${eventId}/messages/balance` : null, fetcher);
   const { data: smsStatusData } = useSWR("/sms/status", fetcher);
 
   const guests: Guest[] = guestsData?.data ?? [];
@@ -197,53 +197,23 @@ export default function MessagesPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
+    <div className="space-y-5 max-w-3xl">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="page-title text-2xl">Messages</h1>
-      </div>
-
-      {smsBalance && (
-        <section className="card overflow-hidden p-0">
-          <div className="grid gap-0 sm:grid-cols-[minmax(0,1.35fr)_1fr_1fr]">
-            <div className="flex items-center gap-4 px-4 py-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-entron-blue/10 text-entron-blue">
-                <WalletCards className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Account Balance</p>
-                <p className="mt-1 truncate text-xl font-bold text-slate-100">{smsBalance.display}</p>
-                <p className="mt-0.5 text-xs text-slate-500">{smsBalance.channel || "Internet Channel"}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void mutateBalance()}
-                disabled={balanceValidating}
-                className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100 disabled:opacity-50"
-                title="Refresh account balance"
-              >
-                <RefreshCw className={`h-4 w-4 ${balanceValidating ? "animate-spin" : ""}`} />
-              </button>
-            </div>
-            <div className="border-t border-entron-dark-border px-4 py-4 sm:border-l sm:border-t-0">
-              <p className="text-xs font-semibold text-slate-500">Estimated SMS</p>
-              <div className="mt-2 flex items-end gap-2">
-                <Phone className="mb-1 h-4 w-4 text-blue-400" />
-                <p className="text-2xl font-bold text-slate-100">{(smsBalance.smsCount ?? 0).toLocaleString()}</p>
-                <span className="mb-1 text-xs text-slate-500">messages</span>
-              </div>
-            </div>
-            <div className="border-t border-entron-dark-border px-4 py-4 sm:border-l sm:border-t-0">
-              <p className="text-xs font-semibold text-slate-500">Estimated WhatsApp</p>
-              <div className="mt-2 flex items-end gap-2">
-                <MessageSquare className="mb-1 h-4 w-4 text-green-400" />
-                <p className="text-2xl font-bold text-slate-100">{(smsBalance.whatsappCount ?? 0).toLocaleString()}</p>
-                <span className="mb-1 text-xs text-slate-500">messages</span>
-              </div>
-            </div>
+        <h1 className="page-title">Messages</h1>
+        {smsBalance && (
+          <div className="text-xs text-slate-400 flex items-center gap-1.5">
+            <Phone className="w-3.5 h-3.5 text-blue-400" />
+            <span>
+              SMS Balance: <strong className="text-slate-200">{smsBalance.display}</strong>
+              {" · "}
+              SMS: <strong className="text-slate-200">{(smsBalance.smsCount ?? 0).toLocaleString()}</strong>
+              {" · "}
+              WhatsApp: <strong className="text-slate-200">{(smsBalance.whatsappCount ?? 0).toLocaleString()}</strong>
+            </span>
           </div>
-        </section>
-      )}
+        )}
+      </div>
 
       {/* Event selector */}
       {events.length > 1 && (
@@ -267,18 +237,14 @@ export default function MessagesPage() {
 
       {/* ── COMPOSE ── */}
       {tab === "compose" && (
-        <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
-          <div className="space-y-4 lg:col-start-1">
+        <div className="space-y-4">
           {/* Channel */}
           <div className="card space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-200">Send via</h2>
-              <span className="text-xs text-slate-500">Choose one or both gateways</span>
-            </div>
+            <h2 className="text-sm font-semibold text-slate-200">Send via</h2>
             <div className="grid grid-cols-3 gap-3">
               {CHANNEL_OPTIONS.map(({ value, label, icon, color }) => (
                 <button key={value} onClick={() => setChannel(value)}
-                  className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border-2 p-3 transition-all ${channel === value ? color : "border-entron-dark-border text-slate-400 hover:border-slate-500"}`}>
+                  className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${channel === value ? color : "border-entron-dark-border text-slate-400 hover:border-slate-500"}`}>
                   {icon}
                   <span className="text-xs font-medium text-center leading-tight">{label}</span>
                 </button>
@@ -391,17 +357,12 @@ export default function MessagesPage() {
               <strong className="text-slate-200">{resolvedIds.length}</strong> will receive
             </p>
           </div>
-          </div>
 
-          <div className="space-y-4">
           {/* Message */}
           <div className="card space-y-3">
-            <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-200">
               {channel === "WHATSAPP" || channel === "BOTH" ? "Template Personalisation" : "Message"}
             </h2>
-              <span className="text-xs text-slate-500">{message.length} characters</span>
-            </div>
             <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} className="text-sm w-full"
               placeholder={channel === "WHATSAPP" || channel === "BOTH"
                 ? "Enter the value for {var1}, for example {{name}}"
@@ -482,9 +443,9 @@ export default function MessagesPage() {
               type="button"
               onClick={runWhatsAppAnalysis}
               disabled={resolvedIds.length === 0}
-              className="inline-flex w-full items-center justify-center rounded-xl border border-entron-dark-border px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-slate-500"
+              className="w-full rounded-lg border border-entron-dark-border py-2.5 text-sm font-medium text-slate-300 hover:border-slate-500"
             >
-              {whatsappTesting ? "Analyzing..." : "Analyze WhatsApp template"}
+              {whatsappTesting ? "Analyzing..." : "Analyze"}
             </button>
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -515,7 +476,6 @@ export default function MessagesPage() {
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Send Both
             </button>
-          </div>
           </div>
         </div>
       )}
