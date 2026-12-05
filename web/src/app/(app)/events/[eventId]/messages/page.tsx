@@ -103,9 +103,6 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
           ? `255${digits.slice(1)}`
           : digits.length === 9 ? `255${digits}` : digits;
       if (seenPhones.has(normalized)) return false;
-      if (channel === "SMS" && guest.sentSms) return false;
-      if (channel === "WHATSAPP" && guest.sentWhatsapp) return false;
-      if (channel === "BOTH" && guest.sentSms && guest.sentWhatsapp) return false;
       seenPhones.add(normalized);
       return true;
     });
@@ -131,7 +128,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const toggleType = (t: GuestType) => setSelectedTypes((s) => { const n = new Set(s); n.has(t) ? n.delete(t) : n.add(t); return n; });
   const toggleGuest = (id: string) => setSelectedIds((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
-  const send = async () => {
+  const send = async (selectedChannel: Channel = channel) => {
     if (!message.trim()) return;
     setSending(true);
     setSendResult(null);
@@ -139,10 +136,10 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
       const res = await api.post(`/events/${eventId}/messages/send`, {
         guestIds: resolvedIds,
         message,
-        channel,
-        senderId: channel === "WHATSAPP" ? undefined : activeSenderId,
-        whatsappAccount: channel === "SMS" ? undefined : activeWhatsappAccount,
-        whatsappTemplate: channel === "SMS" ? undefined : activeWhatsappTemplate,
+        channel: selectedChannel,
+        senderId: selectedChannel === "WHATSAPP" ? undefined : activeSenderId,
+        whatsappAccount: selectedChannel === "SMS" ? undefined : activeWhatsappAccount,
+        whatsappTemplate: selectedChannel === "SMS" ? undefined : activeWhatsappTemplate,
         whatsappMessageParameter: smsStatus?.whatsappMessageParameter || "var1",
         whatsappHeaderImage,
         date: scheduleDate || undefined,
@@ -488,18 +485,32 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
               {whatsappTesting ? "Analyzing..." : "Analyze"}
             </button>
           )}
-          <button onClick={send} disabled={sending || !message.trim() || resolvedIds.length === 0}
-            className="btn-primary w-full py-3">
-            {sending ? (
-              <><span className="animate-pulse">Sending...</span></>
-            ) : (
-              <>
-                <Send className="w-4 h-4" />
-                Send to {resolvedIds.length} {recipientMode !== "all" ? "selected" : "guests"}
-                {channel === "BOTH" ? " (WhatsApp + SMS)" : ` (${channel})`}
-              </>
-            )}
-          </button>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => void send("SMS")}
+              disabled={sending || !message.trim() || resolvedIds.length === 0}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-blue-500/50 bg-blue-500/10 px-4 py-3 text-sm font-semibold text-blue-400 disabled:opacity-40"
+            >
+              <Phone className="h-4 w-4" /> Send SMS
+            </button>
+            <button
+              type="button"
+              onClick={() => void send("WHATSAPP")}
+              disabled={sending || !message.trim() || resolvedIds.length === 0}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-green-500/50 bg-green-500/10 px-4 py-3 text-sm font-semibold text-green-400 disabled:opacity-40"
+            >
+              <MessageSquare className="h-4 w-4" /> Send WhatsApp
+            </button>
+            <button
+              type="button"
+              onClick={() => void send("BOTH")}
+              disabled={sending || !message.trim() || resolvedIds.length === 0}
+              className="btn-primary min-h-12"
+            >
+              <Send className="h-4 w-4" /> Send Both
+            </button>
+          </div>
         </div>
       )}
 
