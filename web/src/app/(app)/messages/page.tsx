@@ -481,66 +481,99 @@ export default function MessagesPage() {
           </div>
 
           <aside className="hidden lg:block">
-            <div className="sticky top-20 rounded-3xl border border-entron-dark-border bg-slate-950 p-3 shadow-2xl">
-              <div className="mx-auto w-[280px] overflow-hidden rounded-[26px] border-[7px] border-slate-900 bg-white shadow-xl">
-                <div className="flex h-8 items-center justify-between px-4 text-slate-900">
-                  <span className="text-[11px] font-semibold">9:41</span>
-                  <div className="flex items-center gap-1">
-                    <Signal className="h-3 w-3" />
-                    <Wifi className="h-3 w-3" />
-                    <Battery className="h-3 w-3" />
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-entron-blue text-xs font-bold text-white">
-                    {(previewGuest?.firstName?.[0] ?? "E").toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-slate-900">
-                      {previewGuest ? `${previewGuest.firstName} ${previewGuest.lastName}`.trim() : "Recipient"}
-                    </p>
-                    <p className="text-[9px] text-slate-500">
-                      {previewGuest?.phone ?? "Phone number"}
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-semibold text-green-600">
-                    {channel === "SMS" ? "SMS" : channel === "WHATSAPP" ? "WhatsApp" : "Both"}
-                  </span>
-                </div>
-                <div className="h-[430px] overflow-y-auto bg-[#efeae2] px-3 py-4">
-                  <div className="mb-3 flex justify-center">
-                    <span className="rounded-full bg-white/80 px-2 py-1 text-[9px] text-slate-500 shadow-sm">Today</span>
-                  </div>
-                  {whatsappHeaderImage && previewGuest?.cardUrl && (channel === "WHATSAPP" || channel === "BOTH") && (
-                    <img
-                      src={previewGuest.cardUrl}
-                      alt="Message image preview"
-                      className="mb-2 max-h-36 w-full rounded-lg object-cover"
-                    />
+            <div className="sticky top-20 flex flex-col items-center">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                Live recipient preview
+              </p>
+              <div className="relative mx-auto h-[610px] w-[300px] rounded-[46px] border-[8px] border-slate-950 bg-white p-[2px] shadow-2xl">
+                <div className="absolute left-1/2 top-2 z-20 h-6 w-[92px] -translate-x-1/2 rounded-full bg-slate-950" />
+                <div className="h-full overflow-hidden rounded-[35px] bg-white">
+                  {channel === "SMS" ? (
+                    <>
+                      <div className="flex h-10 items-center justify-between px-5 pt-3 text-slate-950">
+                        <span className="text-[11px] font-semibold">9:41</span>
+                        <div className="flex items-center gap-1">
+                          <Signal className="h-3 w-3" />
+                          <Wifi className="h-3 w-3" />
+                          <Battery className="h-3 w-3" />
+                        </div>
+                      </div>
+                      <div className="border-b border-slate-200 px-3 pb-3 pt-2 text-center">
+                        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-300 text-sm font-bold text-slate-700">
+                          E
+                        </div>
+                        <p className="mt-1 text-sm font-bold text-slate-950">{activeSenderId || "Entroncards"}</p>
+                        <p className="text-[9px] text-slate-400">Text Message</p>
+                      </div>
+                      <div className="flex h-[475px] flex-col overflow-y-auto bg-white px-3 py-4">
+                        <p className="mb-3 text-center text-[9px] text-slate-400">Today 9:41 AM</p>
+                        <div className="ml-auto max-w-[84%] rounded-[18px] rounded-tr-sm bg-[#0a84ff] px-3 py-2 text-[13px] leading-5 text-white">
+                          <p className="whitespace-pre-wrap break-words">
+                            {message.trim() ? whatsappPersonalisation : "Your SMS message preview appears here."}
+                          </p>
+                        </div>
+                        <p className="mt-1 text-right text-[9px] text-slate-400">Delivered</p>
+                      </div>
+                      <div className="flex h-12 items-center gap-2 border-t border-slate-200 px-3">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 text-slate-400">+</div>
+                        <div className="h-8 flex-1 rounded-full border border-slate-300 px-3 py-1.5 text-[11px] text-slate-400">Text Message</div>
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0a84ff] text-white">
+                          <CheckCheck className="h-3.5 w-3.5" />
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex h-10 items-center justify-between px-5 pt-3 text-slate-950">
+                        <span className="text-[11px] font-semibold">9:41</span>
+                        <div className="flex items-center gap-1">
+                          <Signal className="h-3 w-3" />
+                          <Wifi className="h-3 w-3" />
+                          <Battery className="h-3 w-3" />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 border-b border-slate-200 bg-[#f7f7f7] px-3 pb-2.5 pt-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-entron-blue text-xs font-bold text-white">
+                          {whatsappAccount?.[0]?.toUpperCase() ?? "E"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-bold text-slate-950">{activeWhatsappAccount || "Entron cards"}</p>
+                          <p className="text-[9px] text-slate-500">online</p>
+                        </div>
+                      </div>
+                      <div className="h-[475px] overflow-y-auto bg-[#efeae2] px-3 py-4">
+                        <div className="mb-3 flex justify-center">
+                          <span className="rounded-full bg-white/80 px-2 py-1 text-[9px] text-slate-500 shadow-sm">Today</span>
+                        </div>
+                        {whatsappHeaderImage && previewGuest?.cardUrl && (
+                          <img
+                            src={previewGuest.cardUrl}
+                            alt="WhatsApp template image"
+                            className="mb-2 max-h-36 w-full rounded-lg object-cover"
+                          />
+                        )}
+                        <div className="ml-auto max-w-[88%] rounded-2xl rounded-tr-sm bg-[#dcf8c6] px-3 py-2 text-[12px] leading-5 text-slate-800 shadow-sm">
+                          <p className="whitespace-pre-wrap break-words">
+                            {message.trim() ? whatsappPersonalisation : "Your WhatsApp template preview appears here."}
+                          </p>
+                          <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-slate-500">
+                            <span>9:41</span>
+                            <CheckCheck className="h-3 w-3 text-blue-500" />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex h-12 items-center gap-2 bg-slate-50 px-3">
+                        <div className="h-7 flex-1 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-[10px] text-slate-400">Message</div>
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25d366] text-white">
+                          <CheckCheck className="h-3.5 w-3.5" />
+                        </div>
+                      </div>
+                    </>
                   )}
-                  <div className="ml-auto max-w-[88%] rounded-2xl rounded-tr-sm bg-[#dcf8c6] px-3 py-2 text-[12px] leading-5 text-slate-800 shadow-sm">
-                    <p className="whitespace-pre-wrap break-words">
-                      {message.trim()
-                        ? whatsappPersonalisation
-                        : "Your personalized message will appear here."}
-                    </p>
-                    <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-slate-500">
-                      <span>9:41</span>
-                      <CheckCheck className="h-3 w-3 text-blue-500" />
-                    </div>
-                  </div>
-                </div>
-                <div className="flex h-12 items-center gap-2 border-t border-slate-200 bg-slate-50 px-3">
-                  <div className="h-7 flex-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] text-slate-400">
-                    Message
-                  </div>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-green-500 text-white">
-                    <CheckCheck className="h-3.5 w-3.5" />
-                  </div>
                 </div>
               </div>
               <p className="py-2 text-center text-[10px] font-medium text-slate-500">
-                Live recipient preview
+                iPhone 18 Pro Max · Live preview
               </p>
             </div>
           </aside>
