@@ -60,7 +60,6 @@ export async function sendBulkMessages(opts: {
       phone: true,
       guestType: true,
       uniqueCode: true,
-      uniqueCode: true,
       isCheckedIn: true,
       qrImageUrl: true,
       admissionsUsed: true,
@@ -254,6 +253,7 @@ export async function getEventGuests(eventId: string) {
       lastName: true,
       phone: true,
       guestType: true,
+      uniqueCode: true,
       invitations: {
         orderBy: { createdAt: "desc" },
         take: 1,
