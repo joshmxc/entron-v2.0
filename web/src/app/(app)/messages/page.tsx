@@ -496,13 +496,13 @@ export default function MessagesPage() {
               <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                 iPhone 18 Pro Max preview
               </p>
-              <div className="relative h-[610px] w-[300px] rounded-[48px] border-[7px] border-slate-950 bg-slate-950 p-[3px] shadow-2xl">
+              <div className="relative h-[640px] w-[300px] rounded-[48px] border-[7px] border-slate-950 bg-slate-950 p-[3px] shadow-2xl">
                 <div className="absolute left-1/2 top-2 z-30 h-6 w-[94px] -translate-x-1/2 rounded-full bg-black" />
                 <div className="h-full overflow-hidden rounded-[38px] bg-white">
                   {channel === "SMS" ? (
                     <>
-                      <div className="flex h-10 items-center justify-between bg-[#101b20] px-5 pt-3 text-white">
-                        <span className="text-[11px] font-semibold">9:41</span>
+                      <div className="flex h-12 items-start justify-between bg-[#101b20] px-5 pt-3 text-white">
+                        <span className="text-[12px] font-semibold">9:41</span>
                         <div className="flex items-center gap-1">
                           <Signal className="h-3 w-3" />
                           <Wifi className="h-3 w-3" />
@@ -537,22 +537,22 @@ export default function MessagesPage() {
                     </>
                   ) : (
                     <>
-                      <div className="flex h-10 items-center justify-between px-5 pt-3 text-slate-950">
-                        <span className="text-[11px] font-semibold">22:19</span>
+                      <div className="flex h-12 items-start justify-between bg-[#101b20] px-5 pt-3 text-white">
+                        <span className="text-[12px] font-semibold">22:19</span>
                         <div className="flex items-center gap-1">
                           <Signal className="h-3 w-3" />
                           <Wifi className="h-3 w-3" />
                           <Battery className="h-3 w-3" />
                         </div>
                       </div>
-                      <div className="flex h-14 items-center border-b border-slate-700/60 bg-[#202c33] px-2 text-white">
+                      <div className="flex h-[62px] items-center border-b border-slate-700/60 bg-[#202c33] px-2 text-white">
                         <div className="mr-1 flex h-8 w-6 items-center justify-center text-[24px] text-[#53bdeb]">‹</div>
                         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00a884] text-xs font-bold text-white">
                           {(activeWhatsappAccount?.trim()?.[0] ?? "E").toUpperCase()}
                         </div>
                         <div className="ml-2 min-w-0 flex-1">
                           <p className="truncate text-[12px] font-bold">{activeWhatsappAccount || "Entron cards"}</p>
-                          <p className="text-[9px] text-slate-300">online</p>
+                          <p className="text-[9px] text-slate-300">{previewGuest?.uniqueCode ? `Unique ID: ${previewGuest.uniqueCode}` : "online"}</p>
                         </div>
                         <div className="flex items-center gap-3 pr-1 text-[#53bdeb]">
                           <span className="flex h-5 w-5 items-center justify-center text-[12px]">▣</span>
@@ -587,15 +587,11 @@ export default function MessagesPage() {
                           </div>
                         </div>
                       </div>
-                      <div className="flex h-14 items-center gap-2 bg-[#202c33] px-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full text-[20px] text-[#8696a0]">＋</div>
-                        <div className="h-8 flex-1 rounded-full bg-[#2a3942] px-3 py-1.5 text-[10px] text-slate-400">Message</div>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300">
-                          <span className="text-[16px]">◉</span>
-                        </div>
-                        <div className="flex h-8 w-8 items-center justify-center text-slate-300">
-                          <span className="text-[15px]">⌕</span>
-                        </div>
+                      <div className="flex h-16 items-center gap-2 bg-[#202c33] px-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[24px] text-[#8696a0]">＋</div>
+                        <div className="h-9 min-w-0 flex-1 rounded-full bg-[#2a3942] px-3 py-2 text-[11px] text-slate-300">Message</div>
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[19px] text-[#8696a0]">◉</div>
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[18px] text-[#8696a0]">⌕</div>
                       </div>
                     </>
                   )}
