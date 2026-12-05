@@ -501,7 +501,7 @@ export default function MessagesPage() {
                 <div className="h-full overflow-hidden rounded-[38px] bg-white">
                   {channel === "SMS" ? (
                     <>
-                      <div className="flex h-12 items-start justify-between bg-[#101b20] px-5 pt-3 text-white">
+                      <div className="flex h-12 items-start justify-between border-b border-slate-100 bg-white px-5 pt-3 text-slate-950">
                         <span className="text-[12px] font-semibold">9:41</span>
                         <div className="flex items-center gap-1">
                           <Signal className="h-3 w-3" />
@@ -516,7 +516,7 @@ export default function MessagesPage() {
                         <p className="mt-1 text-sm font-bold text-slate-950">{activeSenderId || "Entroncards"}</p>
                         <p className="text-[9px] text-slate-400">Text Message</p>
                       </div>
-                      <div className="flex h-[475px] flex-col overflow-y-auto bg-white px-3 py-4">
+                      <div className="flex h-[450px] flex-col overflow-y-auto bg-white px-3 py-4">
                         <p className="mb-3 text-center text-[9px] text-slate-400">Today 9:41 AM</p>
                         <div className="ml-auto max-w-[84%] rounded-[18px] rounded-tr-sm bg-[#0a84ff] px-3 py-2 text-[13px] leading-5 text-white">
                           <p className="whitespace-pre-wrap break-words">
@@ -537,7 +537,7 @@ export default function MessagesPage() {
                     </>
                   ) : (
                     <>
-                      <div className="flex h-12 items-start justify-between bg-[#101b20] px-5 pt-3 text-white">
+                      <div className="flex h-12 items-start justify-between px-5 pt-3 text-white" style={{ backgroundColor: "#101b20" }}>
                         <span className="text-[12px] font-semibold">22:19</span>
                         <div className="flex items-center gap-1">
                           <Signal className="h-3 w-3" />
@@ -560,7 +560,7 @@ export default function MessagesPage() {
                         </div>
                       </div>
                       <div
-                        className="h-[475px] overflow-y-auto px-3 py-4"
+                        className="h-[450px] overflow-y-auto px-3 py-4"
                         style={{
                           backgroundColor: "#0b141a",
                           backgroundImage: "radial-gradient(circle at 18px 18px, rgba(255,255,255,.035) 1px, transparent 1px)",
@@ -587,11 +587,11 @@ export default function MessagesPage() {
                           </div>
                         </div>
                       </div>
-                      <div className="flex h-16 items-center gap-2 bg-[#202c33] px-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[24px] text-[#8696a0]">＋</div>
+                      <div className="flex h-[58px] items-center gap-2 bg-[#202c33] px-2">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[22px] text-[#8696a0]">＋</div>
                         <div className="h-9 min-w-0 flex-1 rounded-full bg-[#2a3942] px-3 py-2 text-[11px] text-slate-300">Message</div>
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[19px] text-[#8696a0]">◉</div>
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[18px] text-[#8696a0]">⌕</div>
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[17px] text-[#8696a0]">⌕</div>
                       </div>
                     </>
                   )}

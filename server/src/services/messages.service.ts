@@ -60,6 +60,7 @@ export async function sendBulkMessages(opts: {
       phone: true,
       guestType: true,
       uniqueCode: true,
+      uniqueCode: true,
       isCheckedIn: true,
       qrImageUrl: true,
       admissionsUsed: true,
