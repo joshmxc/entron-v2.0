@@ -364,3 +364,48 @@ main > * { animation: pageIn 0.2s ease; }
   }
 }
 @media print { .no-print { display: none !important; } body { background: white; color: black; } }
+
+:root:not(.dark) .card,
+:root:not(.dark) .stat-card,
+:root:not(.dark) .table-container {
+  background-color: #ffffff;
+  color: #1f2937;
+  border-color: #dbe3ef;
+}
+
+:root:not(.dark) .card [class*="text-slate-"],
+:root:not(.dark) .stat-card [class*="text-slate-"] {
+  color: #475569;
+}
+
+:root:not(.dark) .card [class*="text-slate-100"],
+:root:not(.dark) .card [class*="text-slate-200"],
+:root:not(.dark) .card [class*="text-slate-300"] {
+  color: #1f2937;
+}
+
+:root:not(.dark) aside .nav-item {
+  color: rgba(255,255,255,0.58);
+}
+
+:root:not(.dark) aside .nav-item:hover {
+  color: #ffffff;
+  background-color: rgba(255,255,255,0.08);
+}
+
+:root:not(.dark) aside .nav-item.active {
+  color: #ffffff;
+  background-color: rgba(77,142,240,0.35);
+}
+
+:root:not(.dark) aside [style*="--surface-2"] {
+  background-color: rgba(255,255,255,0.08) !important;
+}
+
+:root:not(.dark) aside [style*="var(--text)"] {
+  color: #ffffff !important;
+}
+
+:root:not(.dark) aside [style*="var(--text-muted)"] {
+  color: rgba(255,255,255,0.58) !important;
+}

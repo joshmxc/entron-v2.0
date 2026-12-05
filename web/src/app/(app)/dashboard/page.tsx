@@ -1,40 +1,82 @@
 "use client";
+
 import useSWR from "swr";
 import Link from "next/link";
-import { Users, CheckCircle, QrCode, TrendingUp, AlertCircle, ScanLine, ArrowUpRight, Palette } from "lucide-react";
+import {
+  Users,
+  CheckCircle,
+  QrCode,
+  TrendingUp,
+  AlertCircle,
+  ScanLine,
+  ArrowUpRight,
+  Palette,
+  ReceiptText,
+  Mail,
+  CalendarDays,
+  ChevronRight,
+} from "lucide-react";
 import api from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import { useScanStore } from "@/store/scanStore";
 import { useEventStore } from "@/store/eventStore";
 import { formatDate } from "@/lib/utils";
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip } from "chart.js";
-import { Line } from "react-chartjs-2";
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip);
+const fetcher = (url: string) => api.get(url).then((response) => response.data);
 
-const fetcher = (url: string) => api.get(url).then((r) => r.data);
-
-function SparkLine({ data }: { data: number[] }) {
+function MiniBars({ values, color }: { values: number[]; color: string }) {
+  const max = Math.max(...values, 1);
   return (
-    <Line
-      data={{ labels: data.map((_, i) => String(i)), datasets: [{ data, borderColor: "#1e3a8a", backgroundColor: "rgba(30,58,138,0.08)", borderWidth: 2, fill: true, tension: 0.4, pointRadius: 0 }] }}
-      options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } }, animation: false }}
-    />
+    <div className="flex h-9 items-end gap-1">
+      {values.map((value, index) => (
+        <span
+          key={index}
+          className="w-1.5 rounded-full opacity-90"
+          style={{ height: `${Math.max(18, (value / max) * 100)}%`, backgroundColor: color }}
+        />
+      ))}
+    </div>
   );
 }
 
-function StatCard({ label, value, sub, icon: Icon, iconBg, trend }: {
-  label: string; value: string | number; sub?: string; icon: React.ElementType; iconBg: string; trend?: string;
+function MetricCard({
+  label,
+  value,
+  detail,
+  icon: Icon,
+  color,
+  values,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  icon: React.ElementType;
+  color: string;
+  values: number[];
 }) {
   return (
-    <div className="stat-card">
-      <div className="flex items-start justify-between">
-        <div className={"w-10 h-10 rounded-xl flex items-center justify-center " + iconBg}><Icon className="w-5 h-5" /></div>
-        {trend && <span className="text-xs font-semibold text-entron-blue flex items-center gap-0.5"><ArrowUpRight className="w-3 h-3" />{trend}</span>}
+    <div
+      className="min-w-0 rounded-2xl border p-4"
+      style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--text-muted)" }}>
+            {label}
+          </p>
+          <p className="mt-2 text-2xl font-bold tracking-tight" style={{ color: "var(--text)" }}>{value}</p>
+          <p className="mt-1 text-[11px]" style={{ color: "var(--text-muted)" }}>{detail}</p>
+        </div>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `${color}18`, color }}>
+          <Icon className="h-4 w-4" />
+        </div>
       </div>
-      <p className="text-2xl font-bold mt-3" style={{ color: "var(--text)" }}>{value}</p>
-      {sub && <p className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>{sub}</p>}
-      <p className="text-sm" style={{ color: "var(--text-muted)" }}>{label}</p>
+      <div className="mt-3 flex items-end justify-between">
+        <span className="text-[11px] font-semibold" style={{ color }}>
+          Live
+        </span>
+        <MiniBars values={values} color={color} />
+      </div>
     </div>
   );
 }
@@ -47,7 +89,8 @@ export default function DashboardPage() {
 
   const { data: stats } = useSWR(
     activeEvent ? `/dashboard/${isAdmin ? "admin" : "staff"}?eventId=${activeEvent.id}` : null,
-    fetcher, { refreshInterval: 15000, revalidateOnFocus: false }
+    fetcher,
+    { refreshInterval: 15000, revalidateOnFocus: false }
   );
 
   const { data: scansResult } = useSWR(
@@ -55,180 +98,296 @@ export default function DashboardPage() {
     fetcher,
     { refreshInterval: 15000, revalidateOnFocus: false }
   );
-  const dashboardScans = scansResult?.data ?? recentScans;
 
+  const dashboardScans = scansResult?.data ?? recentScans;
   const eventData = stats?.data?.event ?? stats?.data;
-  const total = eventData?.totalGuests ?? 0;
-  const checkedIn = eventData?.checkedIn ?? 0;
+  const total = Number(eventData?.totalGuests ?? 0);
+  const checkedIn = Number(eventData?.checkedIn ?? 0);
   const attendance = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
   const rsvp = eventData?.rsvp ?? { pending: 0, attending: 0, declined: 0, attendees: 0 };
-  const sparkData = [12, 28, 18, 45, 32, 55, 41, checkedIn > 0 ? Math.min(checkedIn, 80) : 20];
+  const paymentAmount = Number(stats?.data?.payments?.amount ?? 0);
+  const staff = Array.isArray(stats?.data?.staff) ? stats.data.staff : [];
 
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-5">
-      {/* Welcome bar */}
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-lg font-bold" style={{ color: "var(--text)" }}>
-            Welcome back, {user?.name}
-            {activeEvent && <span className="font-normal text-sm ml-2" style={{ color: "var(--text-muted)" }}>| {activeEvent.name}</span>}
-          </h2>
-          <p className="text-sm mt-0.5" style={{ color: "var(--text-muted)" }}>
-            Here is an overview of your event
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-muted)" }}>
+            Entron workspace
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight" style={{ color: "var(--text)" }}>
+            Dashboard
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+            {activeEvent ? activeEvent.name : `Welcome back, ${user?.name ?? "Admin"}`}
           </p>
         </div>
-        <Link href="/scanner" className="hidden shrink-0 items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-semibold sm:flex"
-          style={{ background: "linear-gradient(135deg,#1e3a8a,#1e3a8a)", boxShadow: "0 2px 8px rgba(30,58,138,0.3)" }}>
-          <ScanLine className="w-4 h-4" /> Start Scanning
+        <Link
+          href="/scanner"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white"
+          style={{ backgroundColor: "#1e3a8a", boxShadow: "0 8px 20px rgba(30,58,138,0.18)" }}
+        >
+          <ScanLine className="h-4 w-4" />
+          Start scanning
         </Link>
       </div>
 
-      {/* No event warning */}
       {!activeEvent && (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl border"
-          style={{ backgroundColor: "rgba(251,191,36,0.08)", borderColor: "rgba(251,191,36,0.3)", color: "var(--text)" }}>
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          <p className="text-sm">Select an event from Events to see stats.</p>
-          <Link href="/events" className="ml-auto text-xs font-semibold underline underline-offset-2">Go</Link>
+        <div
+          className="flex items-center gap-3 rounded-2xl border px-4 py-3"
+          style={{ backgroundColor: "rgba(251,191,36,0.08)", borderColor: "rgba(251,191,36,0.28)", color: "var(--text)" }}
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
+          <p className="text-sm">Select an event to load live dashboard stats.</p>
+          <Link href="/events" className="ml-auto text-xs font-bold text-entron-blue">Choose event</Link>
         </div>
       )}
 
-      {/* Stats */}
-      <div className="grid min-w-0 grid-cols-1 gap-3 xs:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Total Guests" value={total.toLocaleString()} icon={Users} iconBg="bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" />
-        <StatCard label="Check-ins Today" value={checkedIn.toLocaleString()}
-          sub={`${attendance}% of guests`}
-          icon={CheckCircle} iconBg="bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-blue-400" trend={attendance > 0 ? `${attendance}%` : undefined} />
-        <StatCard label="My Scans Today" value={totalToday}
-          sub={`${validToday} valid · ${invalidToday} invalid`}
-          icon={QrCode} iconBg="bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400" />
-        <div className="stat-card">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400"><TrendingUp className="w-5 h-5" /></div>
-          <p className="text-2xl font-bold mt-3" style={{ color: "var(--text)" }}>{attendance}%</p>
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>Attendance</p>
-          <div className="h-10 mt-1"><SparkLine data={sparkData} /></div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Total guests"
+          value={total.toLocaleString()}
+          detail={`${checkedIn.toLocaleString()} currently checked in`}
+          icon={Users}
+          color="#2563eb"
+          values={[total, checkedIn, rsvp.attending, rsvp.attendees]}
+        />
+        <MetricCard
+          label="Check-in level"
+          value={`${attendance}%`}
+          detail={`${validToday} valid scans today`}
+          icon={CheckCircle}
+          color="#22c55e"
+          values={[validToday, checkedIn, attendance, total]}
+        />
+        <MetricCard
+          label="RSVP confirmed"
+          value={Number(rsvp.attendees ?? 0).toLocaleString()}
+          detail={`${Number(rsvp.pending ?? 0)} pending · ${Number(rsvp.declined ?? 0)} declined`}
+          icon={CalendarDays}
+          color="#a855f7"
+          values={[rsvp.pending, rsvp.attending, rsvp.declined, rsvp.attendees]}
+        />
+        <MetricCard
+          label="Payment revenue"
+          value={`TZS ${paymentAmount.toLocaleString()}`}
+          detail="Completed event payments"
+          icon={TrendingUp}
+          color="#f97316"
+          values={[paymentAmount, validToday, attendance, checkedIn]}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.55fr)]">
+        <div
+          className="rounded-2xl border p-5"
+          style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-bold" style={{ color: "var(--text)" }}>Guest attendance</p>
+              <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>Entry progress for this event</p>
+            </div>
+            <span className="rounded-full px-2.5 py-1 text-xs font-bold text-white" style={{ backgroundColor: "#22c55e" }}>
+              {attendance}%
+            </span>
+          </div>
+
+          <div className="mt-5 grid items-center gap-5 sm:grid-cols-[190px_minmax(0,1fr)]">
+            <div
+              className="mx-auto flex h-44 w-44 items-center justify-center rounded-full"
+              style={{
+                background: `conic-gradient(#22c55e ${attendance}%, #e7edf5 ${attendance}% 100%)`,
+              }}
+            >
+              <div
+                className="flex h-[118px] w-[118px] flex-col items-center justify-center rounded-full"
+                style={{ backgroundColor: "var(--surface)" }}
+              >
+                <span className="text-3xl font-bold" style={{ color: "var(--text)" }}>{attendance}%</span>
+                <span className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>checked in</span>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {[
+                { label: "Checked in", value: checkedIn, color: "#22c55e" },
+                { label: "Pending arrival", value: Math.max(total - checkedIn, 0), color: "#94a3b8" },
+                { label: "RSVP attending", value: Number(rsvp.attending ?? 0), color: "#a855f7" },
+              ].map((row) => (
+                <div key={row.label}>
+                  <div className="mb-1.5 flex justify-between text-xs">
+                    <span style={{ color: "var(--text-muted)" }}>{row.label}</span>
+                    <strong style={{ color: "var(--text)" }}>{row.value.toLocaleString()}</strong>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full" style={{ backgroundColor: "var(--surface-2)" }}>
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${total > 0 ? Math.min((row.value / total) * 100, 100) : 0}%`,
+                        backgroundColor: row.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div
+          className="relative overflow-hidden rounded-2xl p-5 text-white"
+          style={{ background: "linear-gradient(135deg,#10233f 0%,#164e63 58%,#22c55e 145%)", minHeight: 250 }}
+        >
+          <div className="absolute -right-12 -top-16 h-44 w-44 rounded-full border border-white/10" />
+          <div className="absolute -bottom-20 -right-6 h-52 w-52 rounded-full bg-white/5" />
+          <div className="relative">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
+              <QrCode className="h-5 w-5" />
+            </div>
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-white/70">Live entry</p>
+            <h2 className="mt-2 max-w-xs text-2xl font-bold leading-tight">Ready for the next guest</h2>
+            <p className="mt-2 max-w-xs text-xs leading-5 text-white/70">
+              Open the scanner and keep the guest entry flow moving.
+            </p>
+            <Link
+              href="/scanner"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-900"
+            >
+              Open scanner
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* Progress bar */}
-      {activeEvent && total > 0 && (
-        <div className="card">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-semibold" style={{ color: "var(--text)" }}>Check-in Progress</p>
-            <span className="text-sm font-bold text-entron-blue">{checkedIn} / {total}</span>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.45fr)]">
+        <div
+          className="min-w-0 rounded-2xl border p-5"
+          style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-bold" style={{ color: "var(--text)" }}>Recent check-ins</p>
+              <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>Latest scanned guests</p>
+            </div>
+            <Link href="/guests" className="flex items-center gap-1 text-xs font-bold text-entron-blue">
+              View all <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: "var(--surface-2)", border: "1px solid var(--border)" }}>
-            <div className="h-2.5 rounded-full bg-entron-blue transition-all duration-700" style={{ width: `${Math.min(attendance, 100)}%` }} />
-          </div>
-          <p className="text-xs mt-1.5" style={{ color: "var(--text-muted)" }}>{attendance}% arrived</p>
-        </div>
-      )}
 
-      {activeEvent && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard label="RSVP Pending" value={rsvp.pending.toLocaleString()} icon={Users} iconBg="bg-yellow-50 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400" />
-          <StatCard label="Attending" value={rsvp.attending.toLocaleString()} icon={CheckCircle} iconBg="bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400" sub={`${rsvp.attendees} people confirmed`} />
-          <StatCard label="Declined" value={rsvp.declined.toLocaleString()} icon={AlertCircle} iconBg="bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400" />
-          <StatCard label="Confirmed Guests" value={rsvp.attendees.toLocaleString()} icon={TrendingUp} iconBg="bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" />
-        </div>
-      )}
-
-      {/* Two columns */}
-      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
-        {/* Recent scans */}
-        <div className="min-w-0 lg:col-span-2 xl:col-span-4 2xl:col-span-5 card space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-sm flex items-center gap-2" style={{ color: "var(--text)" }}>
-              <span className="w-2 h-2 bg-entron-blue rounded-full animate-pulse" />
-              Recent Check-ins
-            </h3>
-            <Link href="/guests" className="text-xs text-entron-blue font-medium hover:underline">View all →</Link>
-          </div>
           {dashboardScans.length === 0 ? (
-            <div className="py-10 text-center">
-              <QrCode className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--text-faint)" }} />
-              <p className="text-sm" style={{ color: "var(--text-muted)" }}>No scans yet</p>
-              <Link href="/scanner" className="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-entron-blue hover:underline">
-                <ScanLine className="w-3.5 h-3.5" /> Start scanning
-              </Link>
+            <div className="py-12 text-center">
+              <QrCode className="mx-auto h-9 w-9" style={{ color: "var(--text-faint)" }} />
+              <p className="mt-3 text-sm" style={{ color: "var(--text-muted)" }}>No recent scans</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl" style={{ border: "1px solid var(--border)" }}>
+            <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead style={{ backgroundColor: "var(--surface-2)" }}>
-                  <tr>
-                    {["Time", "Guest Name", "Type", "Status"].map((h) => (
-                      <th key={h} className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>{h}</th>
+                <thead>
+                  <tr style={{ color: "var(--text-muted)" }}>
+                    {["Guest", "Type", "Time", "Status"].map((heading) => (
+                      <th key={heading} className="pb-3 text-left text-[11px] font-semibold uppercase tracking-wide">
+                        {heading}
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {dashboardScans.slice(0, 6).map((scan: Record<string, unknown>, i: number) => (
-                    <tr key={i} style={{ borderTop: "1px solid var(--border)" }}>
-                      <td className="px-4 py-3 text-xs font-mono" style={{ color: "var(--text-muted)", backgroundColor: "var(--surface)" }}>{(scan.createdAt ?? scan.timestamp) ? formatDate(String(scan.createdAt ?? scan.timestamp), "HH:mm:ss") : "—"}</td>
-                      <td className="px-4 py-3 font-medium" style={{ color: "var(--text)", backgroundColor: "var(--surface)" }}>{scan.guest ? `${(scan.guest as Record<string, unknown>).firstName} ${(scan.guest as Record<string, unknown>).lastName}` : "—"}</td>
-                      <td className="px-4 py-3" style={{ backgroundColor: "var(--surface)" }}><span className="badge badge-blue">{((scan.guest as Record<string, unknown> | undefined)?.guestType as string) ?? "Guest"}</span></td>
-                      <td className="px-4 py-3" style={{ backgroundColor: "var(--surface)" }}><span className={`badge ${scan.status === "SUCCESS" ? "badge-green" : "badge-red"}`}>{scan.status === "SUCCESS" ? "Valid" : "Invalid"}</span></td>
-                    </tr>
-                  ))}
+                  {dashboardScans.slice(0, 6).map((scan: Record<string, unknown>, index: number) => {
+                    const guest = scan.guest as Record<string, unknown> | undefined;
+                    return (
+                      <tr key={index} style={{ borderTop: "1px solid var(--border)" }}>
+                        <td className="py-3 font-semibold" style={{ color: "var(--text)" }}>
+                          {guest ? `${guest.firstName ?? ""} ${guest.lastName ?? ""}`.trim() : "Unknown guest"}
+                        </td>
+                        <td className="py-3 text-xs" style={{ color: "var(--text-muted)" }}>{String(guest?.guestType ?? "Guest")}</td>
+                        <td className="py-3 text-xs" style={{ color: "var(--text-muted)" }}>
+                          {(scan.createdAt ?? scan.timestamp)
+                            ? formatDate(String(scan.createdAt ?? scan.timestamp), "HH:mm")
+                            : "—"}
+                        </td>
+                        <td className="py-3">
+                          <span className={`badge ${scan.status === "SUCCESS" ? "badge-green" : "badge-red"}`}>
+                            {scan.status === "SUCCESS" ? "Entered" : "Invalid"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )}
         </div>
 
-        {/* Right panel */}
-        <div className="min-w-0 space-y-4 xl:col-span-1 2xl:col-span-1">
-          {/* Scan Now */}
-          <div className="card space-y-3">
-            <div className="w-10 h-10 bg-entron-blue/10 rounded-xl flex items-center justify-center"><ScanLine className="w-5 h-5 text-entron-blue" /></div>
-            <div>
-              <p className="font-semibold" style={{ color: "var(--text)" }}>Scan Now</p>
-              <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Open your camera to scan guest QR codes</p>
-            </div>
-            <Link href="/scanner" className="flex items-center justify-center gap-2 w-full py-2 rounded-xl text-white text-sm font-semibold"
-              style={{ background: "linear-gradient(135deg,#1e3a8a,#1e3a8a)", boxShadow: "0 2px 8px rgba(30,58,138,0.3)" }}>
-              <ScanLine className="w-4 h-4" /> Start Scanning
-            </Link>
-          </div>
-
-          {/* Staff leaderboard or personal stats */}
-          {isAdmin && stats?.data?.staff?.length > 0 ? (
-            <div className="card space-y-3">
-              <p className="font-semibold text-sm" style={{ color: "var(--text)" }}>Top Staff</p>
-              <div className="space-y-2">
-                {[...stats.data.staff].sort((a: Record<string, number>, b: Record<string, number>) => (b.total ?? 0) - (a.total ?? 0)).slice(0, 4).map((s: Record<string, unknown>, i: number) => (
-                  <div key={String(s.id)} className="flex items-center gap-3 px-3 py-2 rounded-xl" style={{ backgroundColor: "var(--surface-2)" }}>
-                    <span className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0" style={{ backgroundColor: i === 0 ? "#d97706" : "var(--text-faint)" }}>{i + 1}</span>
-                    <div className="w-7 h-7 rounded-full bg-entron-blue/10 flex items-center justify-center flex-shrink-0"><span className="text-xs font-bold text-entron-blue">{(String(s.name)[0] ?? "?").toUpperCase()}</span></div>
-                    <p className="flex-1 text-sm font-medium truncate" style={{ color: "var(--text)" }}>{String(s.name)}</p>
-                    <span className="text-sm font-bold text-entron-blue">{String(s.total ?? 0)}</span>
-                  </div>
-                ))}
+        <div className="space-y-4">
+          {isAdmin && staff.length > 0 ? (
+            <div
+              className="rounded-2xl border p-5"
+              style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
+            >
+              <p className="text-sm font-bold" style={{ color: "var(--text)" }}>Top staff</p>
+              <div className="mt-3 space-y-2">
+                {[...staff]
+                  .sort((a: Record<string, number>, b: Record<string, number>) => (b.total ?? 0) - (a.total ?? 0))
+                  .slice(0, 4)
+                  .map((member: Record<string, unknown>, index: number) => (
+                    <div
+                      key={String(member.id)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2"
+                      style={{ backgroundColor: "var(--surface-2)" }}
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: index === 0 ? "#f59e0b" : "#94a3b8" }}>
+                        {index + 1}
+                      </span>
+                      <p className="min-w-0 flex-1 truncate text-sm font-semibold" style={{ color: "var(--text)" }}>{String(member.name)}</p>
+                      <span className="text-sm font-bold text-entron-blue">{String(member.total ?? 0)}</span>
+                    </div>
+                  ))}
               </div>
             </div>
-          ) : !isAdmin ? (
-            <div className="card space-y-2">
-              <p className="font-semibold text-sm" style={{ color: "var(--text)" }}>My Scans Today</p>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="p-3 rounded-xl text-center" style={{ backgroundColor: "var(--surface-2)" }}><p className="text-2xl font-bold text-entron-blue">{validToday}</p><p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>Valid</p></div>
-                <div className="p-3 rounded-xl text-center" style={{ backgroundColor: "var(--surface-2)" }}><p className="text-2xl font-bold text-red-500">{invalidToday}</p><p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>Invalid</p></div>
+          ) : (
+            <div
+              className="rounded-2xl border p-5"
+              style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
+            >
+              <p className="text-sm font-bold" style={{ color: "var(--text)" }}>My scans today</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="rounded-xl p-3 text-center" style={{ backgroundColor: "rgba(34,197,94,0.09)" }}>
+                  <p className="text-2xl font-bold text-green-600">{validToday}</p>
+                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>Valid</p>
+                </div>
+                <div className="rounded-xl p-3 text-center" style={{ backgroundColor: "rgba(239,68,68,0.09)" }}>
+                  <p className="text-2xl font-bold text-red-500">{invalidToday}</p>
+                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>Invalid</p>
+                </div>
               </div>
             </div>
-          ) : null}
+          )}
 
-          {/* Quick links */}
-          <div className="card space-y-1.5">
-            <p className="font-semibold text-sm mb-2" style={{ color: "var(--text)" }}>Quick Links</p>
+          <div
+            className="rounded-2xl border p-4"
+            style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
+          >
+            <p className="mb-3 text-sm font-bold" style={{ color: "var(--text)" }}>Quick actions</p>
             {[
-              { href: "/guests", icon: Users, label: "Guests" },
-              { href: "/invitations", icon: Palette, label: "Card Design" },
-              { href: "/messages", icon: TrendingUp, label: "Messages" },
-            ].map(({ href, icon: Icon, label }) => (
-              <Link key={href} href={href} className="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors" style={{ backgroundColor: "var(--surface-2)" }}>
-                <Icon className="w-4 h-4 text-entron-blue" />
-                <span className="text-sm font-medium flex-1" style={{ color: "var(--text)" }}>{label}</span>
-                <ArrowUpRight className="w-3.5 h-3.5" style={{ color: "var(--text-faint)" }} />
+              { href: "/guests", icon: Users, label: "Manage guests" },
+              { href: "/invitations", icon: Palette, label: "Design cards" },
+              { href: "/messages", icon: Mail, label: "Send messages" },
+              { href: "/invoices", icon: ReceiptText, label: "Create invoice", adminOnly: true },
+            ].filter((action) => !action.adminOnly || isAdmin).map(({ href, icon: Icon, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
+                style={{ color: "var(--text)" }}
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--surface-2)" }}>
+                  <Icon className="h-4 w-4 text-entron-blue" />
+                </span>
+                <span className="flex-1 text-sm font-medium">{label}</span>
+                <ChevronRight className="h-4 w-4" style={{ color: "var(--text-faint)" }} />
               </Link>
             ))}
           </div>

@@ -34,7 +34,13 @@ export default function Sidebar() {
   };
 
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: "var(--surface)", borderRight: "1px solid var(--border)" }}>
+    <div
+      className="flex flex-col h-full"
+      style={{
+        backgroundColor: isDark ? "var(--surface)" : "#10233f",
+        borderRight: isDark ? "1px solid var(--border)" : "1px solid rgba(255,255,255,0.06)",
+      }}
+    >
       {/* Logo */}
       <div className="p-5" style={{ borderBottom: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3">
@@ -42,8 +48,8 @@ export default function Sidebar() {
             <span className="text-white font-bold text-lg leading-none">E</span>
           </div>
           <div>
-            <p className="font-bold text-base" style={{ color: "var(--text)" }}>Entron</p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+            <p className="font-bold text-base" style={{ color: isDark ? "var(--text)" : "#ffffff" }}>Entron</p>
+            <p className="text-xs" style={{ color: isDark ? "var(--text-muted)" : "rgba(255,255,255,0.58)" }}>
               {user?.role === "ADMIN" ? "Admin Panel" : "Staff Panel"}
             </p>
           </div>
