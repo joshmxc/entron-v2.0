@@ -16,7 +16,7 @@ const navItems = [
   { href: "/events",      label: "Events",        icon: Calendar, staff: true as const },
   { href: "/invitations", label: "Card Design",   icon: Palette, permission: "canDesignCards" as const },
   { href: "/invoices",    label: "Invoices",      icon: ReceiptText, adminOnly: true },
-  { href: "/messages",    label: "Messages/SMS",  icon: MessageSquare, permission: "canSendMessages" as const },
+  { href: "/messages",    label: "Messages",       icon: MessageSquare, permission: "canSendMessages" as const },
   { href: "/staff",       label: "Staff",         icon: UserCog, adminOnly: true },
   { href: "/settings",    label: "Settings",      icon: Settings },
 ];

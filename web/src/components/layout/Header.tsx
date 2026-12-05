@@ -13,7 +13,7 @@ const pageTitles: Record<string, string> = {
   "/events":      "Events",
   "/guests":      "Guests",
   "/invitations": "Card Design",
-  "/messages":    "Messages/SMS",
+  "/messages":    "Messages",
   "/staff":       "Staff",
   "/invoices":    "Invoices",
   "/settings":    "Settings",

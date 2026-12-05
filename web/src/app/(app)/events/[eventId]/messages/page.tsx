@@ -14,7 +14,7 @@ type Channel = "WHATSAPP" | "SMS" | "BOTH";
 type GuestType = "SINGLE" | "DOUBLE" | "FAMILY" | "VIP";
 
 const CHANNEL_OPTIONS: { value: Channel; label: string; icon: React.ReactNode; color: string }[] = [
-  { value: "WHATSAPP", label: "WhatsApp", icon: <MessageSquare className="w-4 h-4" />, color: "border-green-500 bg-blue-500/10 text-blue-400" },
+  { value: "WHATSAPP", label: "WhatsApp", icon: <MessageSquare className="w-4 h-4" />, color: "border-green-500 bg-green-500/10 text-green-400" },
   { value: "SMS",       label: "SMS",      icon: <Phone className="w-4 h-4" />,          color: "border-blue-500 bg-blue-500/10 text-blue-400" },
   { value: "BOTH",      label: "SMS + WhatsApp", icon: <Send className="w-4 h-4" />,     color: "border-purple-500 bg-purple-500/10 text-purple-400" },
 ];
@@ -262,11 +262,14 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
 
       {/* ── COMPOSE ── */}
       {tab === "compose" && (
-        <div className="space-y-5">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
 
           {/* Channel selector */}
-          <div className="card space-y-3">
-            <h2 className="font-semibold text-slate-200 text-sm">Send via</h2>
+          <div className="card space-y-3 lg:col-start-1">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-slate-200 text-sm">Send via</h2>
+              <span className="text-xs text-slate-500">Choose one or both gateways</span>
+            </div>
             <div className="grid grid-cols-3 gap-3">
               {CHANNEL_OPTIONS.map(({ value, label, icon, color }) => (
                 <button key={value} onClick={() => setChannel(value)}
@@ -345,7 +348,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
           </div>
 
           {/* Recipients */}
-          <div className="card space-y-3">
+          <div className="card space-y-3 lg:col-start-1">
             <h2 className="font-semibold text-slate-200 text-sm flex items-center gap-2">
               <Users className="w-4 h-4 text-entron-blue" /> Recipients
             </h2>
@@ -412,10 +415,13 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
           </div>
 
           {/* Message composer */}
-          <div className="card space-y-3">
+          <div className="card space-y-3 lg:col-start-2 lg:row-start-1 lg:row-span-3">
+            <div className="flex items-center justify-between">
             <h2 className="font-semibold text-slate-200 text-sm">
               {channel === "WHATSAPP" || channel === "BOTH" ? "Template Personalisation" : "Message"}
             </h2>
+              <span className="text-xs text-slate-500">{charCount} characters</span>
+            </div>
             <div className="space-y-1">
               <textarea
                 value={message}
@@ -486,7 +492,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
 
           {/* Send result */}
           {sendResult && (
-            <div className={`card border ${sendResult.failed === 0 ? "border-green-700/50" : "border-yellow-700/50"} space-y-3`}>
+            <div className={`card border lg:col-start-2 ${sendResult.failed === 0 ? "border-green-700/50" : "border-yellow-700/50"} space-y-3`}>
               <div className="flex items-center gap-3">
                 {sendResult.failed === 0
                   ? <CheckCircle2 className="w-5 h-5 text-blue-400 shrink-0" />
@@ -510,17 +516,17 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
           )}
 
           {/* Send button */}
-          {(channel === "WHATSAPP" || channel === "BOTH") && (
-            <button
-              type="button"
-              onClick={runWhatsAppAnalysis}
-              disabled={resolvedIds.length === 0}
-              className="w-full rounded-lg border border-entron-dark-border py-3 text-sm font-medium text-slate-300 hover:border-slate-500"
-            >
-              {whatsappTesting ? "Analyzing..." : "Analyze"}
-            </button>
-          )}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 lg:col-start-2 lg:row-start-2 sm:grid-cols-3">
+            {(channel === "WHATSAPP" || channel === "BOTH") && (
+              <button
+                type="button"
+                onClick={runWhatsAppAnalysis}
+                disabled={resolvedIds.length === 0}
+                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-entron-dark-border px-3 py-3 text-sm font-semibold text-slate-300 hover:border-slate-500"
+              >
+                {whatsappTesting ? "Analyzing..." : "Analyze"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void send("SMS")}
