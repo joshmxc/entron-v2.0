@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import useSWR from "swr";
 import {
   Send, MessageSquare, Phone, CheckCircle2, XCircle,
-  Clock, Search, Users, User, Loader2,
+  Clock, Search, Users, User, Loader2, Wifi, Battery, Signal, CheckCheck,
 } from "lucide-react";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -197,7 +197,7 @@ export default function MessagesPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="page-title">Messages</h1>
@@ -237,7 +237,8 @@ export default function MessagesPage() {
 
       {/* ── COMPOSE ── */}
       {tab === "compose" && (
-        <div className="space-y-4">
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="min-w-0 space-y-4">
           {/* Channel */}
           <div className="card space-y-3">
             <h2 className="text-sm font-semibold text-slate-200">Send via</h2>
@@ -477,6 +478,72 @@ export default function MessagesPage() {
               Send Both
             </button>
           </div>
+          </div>
+
+          <aside className="hidden xl:block">
+            <div className="sticky top-20 rounded-3xl border border-entron-dark-border bg-slate-950 p-3 shadow-2xl">
+              <div className="mx-auto w-[280px] overflow-hidden rounded-[26px] border-[7px] border-slate-900 bg-white shadow-xl">
+                <div className="flex h-8 items-center justify-between px-4 text-slate-900">
+                  <span className="text-[11px] font-semibold">9:41</span>
+                  <div className="flex items-center gap-1">
+                    <Signal className="h-3 w-3" />
+                    <Wifi className="h-3 w-3" />
+                    <Battery className="h-3 w-3" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-entron-blue text-xs font-bold text-white">
+                    {(previewGuest?.firstName?.[0] ?? "E").toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-slate-900">
+                      {previewGuest ? `${previewGuest.firstName} ${previewGuest.lastName}`.trim() : "Recipient"}
+                    </p>
+                    <p className="text-[9px] text-slate-500">
+                      {previewGuest?.phone ?? "Phone number"}
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-semibold text-green-600">
+                    {channel === "SMS" ? "SMS" : channel === "WHATSAPP" ? "WhatsApp" : "Both"}
+                  </span>
+                </div>
+                <div className="h-[430px] overflow-y-auto bg-[#efeae2] px-3 py-4">
+                  <div className="mb-3 flex justify-center">
+                    <span className="rounded-full bg-white/80 px-2 py-1 text-[9px] text-slate-500 shadow-sm">Today</span>
+                  </div>
+                  {whatsappHeaderImage && previewGuest?.cardUrl && (channel === "WHATSAPP" || channel === "BOTH") && (
+                    <img
+                      src={previewGuest.cardUrl}
+                      alt="Message image preview"
+                      className="mb-2 max-h-36 w-full rounded-lg object-cover"
+                    />
+                  )}
+                  <div className="ml-auto max-w-[88%] rounded-2xl rounded-tr-sm bg-[#dcf8c6] px-3 py-2 text-[12px] leading-5 text-slate-800 shadow-sm">
+                    <p className="whitespace-pre-wrap break-words">
+                      {message.trim()
+                        ? whatsappPersonalisation
+                        : "Your personalized message will appear here."}
+                    </p>
+                    <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-slate-500">
+                      <span>9:41</span>
+                      <CheckCheck className="h-3 w-3 text-blue-500" />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex h-12 items-center gap-2 border-t border-slate-200 bg-slate-50 px-3">
+                  <div className="h-7 flex-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] text-slate-400">
+                    Message
+                  </div>
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-green-500 text-white">
+                    <CheckCheck className="h-3.5 w-3.5" />
+                  </div>
+                </div>
+              </div>
+              <p className="py-2 text-center text-[10px] font-medium text-slate-500">
+                Live recipient preview
+              </p>
+            </div>
+          </aside>
         </div>
       )}
 
