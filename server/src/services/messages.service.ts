@@ -285,6 +285,7 @@ export async function getEventGuests(eventId: string) {
 
   return guests.map((guest) => ({
     ...guest,
+    uniqueCode: guest.uniqueCode,
     sentSms: !!guest.phone && sentSmsPhones.has(normalizePhone(guest.phone)),
     sentWhatsapp: !!guest.phone && sentWhatsappPhones.has(normalizePhone(guest.phone)),
   }));
