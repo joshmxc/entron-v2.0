@@ -527,10 +527,10 @@ export default function MessagesPage() {
                         </div>
                         <p className="mt-1 text-right text-[9px] text-slate-400">Delivered</p>
                       </div>
-                      <div className="flex h-12 items-center gap-2 border-t border-slate-200 px-3">
-                        <div className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 text-slate-400">+</div>
-                        <div className="h-8 flex-1 rounded-full border border-slate-300 px-3 py-1.5 text-[11px] text-slate-400">Text Message</div>
-                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0a84ff] text-white">
+                      <div className="flex h-[58px] items-center gap-2 border-t border-slate-200 px-3 pb-1">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-400">＋</div>
+                        <div className="h-9 min-w-0 flex-1 rounded-full border border-slate-300 px-3 py-2 text-[11px] text-slate-400">Text Message</div>
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
                           <CheckCheck className="h-3.5 w-3.5" />
                         </div>
                       </div>
