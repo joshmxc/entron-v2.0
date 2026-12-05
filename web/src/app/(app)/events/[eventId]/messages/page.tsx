@@ -262,7 +262,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
 
       {/* ── COMPOSE ── */}
       {tab === "compose" && (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
           <div className="space-y-4 lg:col-start-1">
           {/* Channel selector */}
           <div className="card space-y-3">

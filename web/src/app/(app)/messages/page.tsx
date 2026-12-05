@@ -237,7 +237,7 @@ export default function MessagesPage() {
 
       {/* ── COMPOSE ── */}
       {tab === "compose" && (
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
           <div className="min-w-0 space-y-4">
           {/* Channel */}
           <div className="card space-y-3">
