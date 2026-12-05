@@ -197,7 +197,7 @@ export default function MessagesPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="page-title text-2xl">Messages</h1>
@@ -267,7 +267,7 @@ export default function MessagesPage() {
 
       {/* ── COMPOSE ── */}
       {tab === "compose" && (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
           {/* Channel */}
           <div className="card space-y-3 lg:col-start-1">
             <div className="flex items-center justify-between">
@@ -277,7 +277,7 @@ export default function MessagesPage() {
             <div className="grid grid-cols-3 gap-3">
               {CHANNEL_OPTIONS.map(({ value, label, icon, color }) => (
                 <button key={value} onClick={() => setChannel(value)}
-                  className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${channel === value ? color : "border-entron-dark-border text-slate-400 hover:border-slate-500"}`}>
+                  className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border-2 p-3 transition-all ${channel === value ? color : "border-entron-dark-border text-slate-400 hover:border-slate-500"}`}>
                   {icon}
                   <span className="text-xs font-medium text-center leading-tight">{label}</span>
                 </button>
@@ -474,17 +474,17 @@ export default function MessagesPage() {
           )}
 
           {/* Send button */}
+          {(channel === "WHATSAPP" || channel === "BOTH") && (
+            <button
+              type="button"
+              onClick={runWhatsAppAnalysis}
+              disabled={resolvedIds.length === 0}
+              className="inline-flex w-full items-center justify-center rounded-xl border border-entron-dark-border px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-slate-500 lg:col-start-2"
+            >
+              {whatsappTesting ? "Analyzing..." : "Analyze WhatsApp template"}
+            </button>
+          )}
           <div className="grid grid-cols-1 gap-3 lg:col-start-2 lg:row-start-2 sm:grid-cols-3">
-            {(channel === "WHATSAPP" || channel === "BOTH") && (
-              <button
-                type="button"
-                onClick={runWhatsAppAnalysis}
-                disabled={resolvedIds.length === 0}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-entron-dark-border px-3 py-3 text-sm font-semibold text-slate-300 hover:border-slate-500 disabled:opacity-40"
-              >
-                {whatsappTesting ? "Analyzing..." : "Analyze"}
-              </button>
-            )}
             <button
               type="button"
               onClick={() => void send("SMS")}
