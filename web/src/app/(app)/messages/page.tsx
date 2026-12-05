@@ -268,8 +268,9 @@ export default function MessagesPage() {
       {/* ── COMPOSE ── */}
       {tab === "compose" && (
         <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
+          <div className="space-y-4 lg:col-start-1">
           {/* Channel */}
-          <div className="card space-y-3 lg:col-start-1">
+          <div className="card space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-200">Send via</h2>
               <span className="text-xs text-slate-500">Choose one or both gateways</span>
@@ -337,7 +338,7 @@ export default function MessagesPage() {
           </div>
 
           {/* Recipients */}
-          <div className="card space-y-3 lg:col-start-1">
+          <div className="card space-y-3">
             <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
               <Users className="w-4 h-4 text-entron-blue" /> Recipients
             </h2>
@@ -390,9 +391,11 @@ export default function MessagesPage() {
               <strong className="text-slate-200">{resolvedIds.length}</strong> will receive
             </p>
           </div>
+          </div>
 
+          <div className="space-y-4">
           {/* Message */}
-          <div className="card space-y-3 lg:col-start-2 lg:row-start-1 lg:row-span-3">
+          <div className="card space-y-3">
             <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-200">
               {channel === "WHATSAPP" || channel === "BOTH" ? "Template Personalisation" : "Message"}
@@ -463,7 +466,7 @@ export default function MessagesPage() {
 
           {/* Result */}
           {sendResult && (
-            <div className={cn("card border lg:col-start-2", sendResult.failed === 0 ? "border-green-700/50" : "border-yellow-700/50")}>
+            <div className={cn("card border", sendResult.failed === 0 ? "border-green-700/50" : "border-yellow-700/50")}>
               <div className="flex items-center gap-3">
                 {sendResult.failed === 0 ? <CheckCircle2 className="w-5 h-5 text-blue-400" /> : <XCircle className="w-5 h-5 text-yellow-400" />}
                 <p className="text-sm font-semibold text-slate-200">
@@ -479,12 +482,12 @@ export default function MessagesPage() {
               type="button"
               onClick={runWhatsAppAnalysis}
               disabled={resolvedIds.length === 0}
-              className="inline-flex w-full items-center justify-center rounded-xl border border-entron-dark-border px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-slate-500 lg:col-start-2"
+              className="inline-flex w-full items-center justify-center rounded-xl border border-entron-dark-border px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-slate-500"
             >
               {whatsappTesting ? "Analyzing..." : "Analyze WhatsApp template"}
             </button>
           )}
-          <div className="grid grid-cols-1 gap-3 lg:col-start-2 lg:row-start-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <button
               type="button"
               onClick={() => void send("SMS")}
@@ -512,6 +515,7 @@ export default function MessagesPage() {
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Send Both
             </button>
+          </div>
           </div>
         </div>
       )}

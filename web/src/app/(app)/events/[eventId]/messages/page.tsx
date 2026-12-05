@@ -263,9 +263,9 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
       {/* ── COMPOSE ── */}
       {tab === "compose" && (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-
+          <div className="space-y-4 lg:col-start-1">
           {/* Channel selector */}
-          <div className="card space-y-3 lg:col-start-1">
+          <div className="card space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-slate-200 text-sm">Send via</h2>
               <span className="text-xs text-slate-500">Choose one or both gateways</span>
@@ -348,7 +348,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
           </div>
 
           {/* Recipients */}
-          <div className="card space-y-3 lg:col-start-1">
+          <div className="card space-y-3">
             <h2 className="font-semibold text-slate-200 text-sm flex items-center gap-2">
               <Users className="w-4 h-4 text-entron-blue" /> Recipients
             </h2>
@@ -413,9 +413,11 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
               <span><strong className="text-slate-200">{resolvedIds.length}</strong> will receive this message</span>
             </div>
           </div>
+          </div>
 
+          <div className="space-y-4">
           {/* Message composer */}
-          <div className="card space-y-3 lg:col-start-2 lg:row-start-1 lg:row-span-3">
+          <div className="card space-y-3">
             <div className="flex items-center justify-between">
             <h2 className="font-semibold text-slate-200 text-sm">
               {channel === "WHATSAPP" || channel === "BOTH" ? "Template Personalisation" : "Message"}
@@ -492,7 +494,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
 
           {/* Send result */}
           {sendResult && (
-            <div className={`card border lg:col-start-2 ${sendResult.failed === 0 ? "border-green-700/50" : "border-yellow-700/50"} space-y-3`}>
+            <div className={`card border ${sendResult.failed === 0 ? "border-green-700/50" : "border-yellow-700/50"} space-y-3`}>
               <div className="flex items-center gap-3">
                 {sendResult.failed === 0
                   ? <CheckCircle2 className="w-5 h-5 text-blue-400 shrink-0" />
@@ -516,7 +518,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
           )}
 
           {/* Send button */}
-          <div className="grid grid-cols-1 gap-3 lg:col-start-2 lg:row-start-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {(channel === "WHATSAPP" || channel === "BOTH") && (
               <button
                 type="button"
@@ -551,6 +553,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
             >
               <Send className="h-4 w-4" /> Send Both
             </button>
+          </div>
           </div>
         </div>
       )}
