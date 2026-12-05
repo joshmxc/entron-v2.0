@@ -200,7 +200,7 @@ export default function MessagesPage() {
     <div className="space-y-5 max-w-3xl">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="page-title">Messages</h1>
+        <h1 className="page-title text-2xl">Messages</h1>
       </div>
 
       {smsBalance && (
