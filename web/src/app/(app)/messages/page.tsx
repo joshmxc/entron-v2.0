@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import useSWR from "swr";
 import {
   Send, MessageSquare, Phone, CheckCircle2, XCircle,
-  Clock, Search, Users, User, Loader2, Wifi, Battery, Signal, CheckCheck,
+  Clock, Search, Users, User, Loader2, Wifi, Battery, Signal, CheckCheck, Camera, Mic,
 } from "lucide-react";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -552,7 +552,7 @@ export default function MessagesPage() {
                         </div>
                         <div className="ml-2 min-w-0 flex-1">
                           <p className="truncate text-[12px] font-bold">{activeWhatsappAccount || "Entron cards"}</p>
-                          <p className="text-[9px] text-slate-300">{previewGuest?.uniqueCode ? `Unique ID: ${previewGuest.uniqueCode}` : "online"}</p>
+                          <p className="text-[9px] text-slate-300">{previewGuest?.uniqueCode ? `Unique ID: ${previewGuest.uniqueCode}` : "Unique ID: —"}</p>
                         </div>
                         <div className="flex items-center gap-3 pr-1 text-[#53bdeb]">
                           <span className="flex h-5 w-5 items-center justify-center text-[12px]">▣</span>
@@ -582,16 +582,16 @@ export default function MessagesPage() {
                             {message.trim() ? whatsappTemplatePreview : "Your WhatsApp template preview appears here."}
                           </p>
                           <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-slate-300">
-                            <span>9:41</span>
+                            <span>22:19</span>
                             <CheckCheck className="h-3 w-3 text-[#53bdeb]" />
                           </div>
                         </div>
                       </div>
-                      <div className="flex h-[58px] items-center gap-2 bg-[#202c33] px-2">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[22px] text-[#8696a0]">＋</div>
+                      <div className="flex h-[58px] items-center gap-2 bg-[#202c33] px-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[24px] text-[#8696a0]">＋</div>
                         <div className="h-9 min-w-0 flex-1 rounded-full bg-[#2a3942] px-3 py-2 text-[11px] text-slate-300">Message</div>
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[19px] text-[#8696a0]">◉</div>
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[17px] text-[#8696a0]">⌕</div>
+                        <Camera className="h-5 w-5 shrink-0 text-[#8696a0]" />
+                        <Mic className="h-5 w-5 shrink-0 text-[#8696a0]" />
                       </div>
                     </>
                   )}
