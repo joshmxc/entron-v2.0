@@ -19,7 +19,6 @@ import {
 import api from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import { useScanStore } from "@/store/scanStore";
-import { useEventStore } from "@/store/eventStore";
 import { formatDate } from "@/lib/utils";
 
 const fetcher = (url: string) => api.get(url).then((response) => response.data);
@@ -83,18 +82,17 @@ function MetricCard({
 
 export default function DashboardPage() {
   const { user } = useAuthStore();
-  const { activeEvent } = useEventStore();
   const { recentScans, totalToday, validToday, invalidToday } = useScanStore();
   const isAdmin = user?.role === "ADMIN";
 
   const { data: stats } = useSWR(
-    activeEvent ? `/dashboard/${isAdmin ? "admin" : "staff"}?eventId=${activeEvent.id}` : null,
+    `/dashboard/${isAdmin ? "admin" : "staff"}/summary`,
     fetcher,
     { refreshInterval: 15000, revalidateOnFocus: false }
   );
 
   const { data: scansResult } = useSWR(
-    activeEvent ? `/scans?eventId=${activeEvent.id}&pageSize=6` : null,
+    "/scans?pageSize=6",
     fetcher,
     { refreshInterval: 15000, revalidateOnFocus: false }
   );
@@ -106,6 +104,7 @@ export default function DashboardPage() {
   const attendance = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
   const rsvp = eventData?.rsvp ?? { pending: 0, attending: 0, declined: 0, attendees: 0 };
   const paymentAmount = Number(stats?.data?.payments?.amount ?? 0);
+  const eventCount = Number(stats?.data?.eventCount ?? 0);
   const staff = Array.isArray(stats?.data?.staff) ? stats.data.staff : [];
 
   return (
@@ -119,7 +118,7 @@ export default function DashboardPage() {
             Dashboard
           </h1>
           <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-            {activeEvent ? activeEvent.name : `Welcome back, ${user?.name ?? "Admin"}`}
+            {`All events (${eventCount}) · Welcome back, ${user?.name ?? "Admin"}`}
           </p>
         </div>
         <Link
@@ -131,17 +130,6 @@ export default function DashboardPage() {
           Start scanning
         </Link>
       </div>
-
-      {!activeEvent && (
-        <div
-          className="flex items-center gap-3 rounded-2xl border px-4 py-3"
-          style={{ backgroundColor: "rgba(251,191,36,0.08)", borderColor: "rgba(251,191,36,0.28)", color: "var(--text)" }}
-        >
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
-          <p className="text-sm">Select an event to load live dashboard stats.</p>
-          <Link href="/events" className="ml-auto text-xs font-bold text-entron-blue">Choose event</Link>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
