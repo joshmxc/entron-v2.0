@@ -480,7 +480,7 @@ export default function MessagesPage() {
           </div>
           </div>
 
-          <aside className="hidden xl:block">
+          <aside className="hidden lg:block">
             <div className="sticky top-20 rounded-3xl border border-entron-dark-border bg-slate-950 p-3 shadow-2xl">
               <div className="mx-auto w-[280px] overflow-hidden rounded-[26px] border-[7px] border-slate-900 bg-white shadow-xl">
                 <div className="flex h-8 items-center justify-between px-4 text-slate-900">
