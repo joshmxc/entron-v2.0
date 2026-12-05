@@ -4,7 +4,7 @@ import useSWR from "swr";
 import Link from "next/link";
 import {
   ArrowLeft, Send, MessageSquare, Phone, CheckCircle2,
-  XCircle, Clock, Search, Users, User,
+  XCircle, Clock, Search, Users, User, WalletCards, RefreshCw,
 } from "lucide-react";
 import api from "@/lib/api";
 
@@ -47,7 +47,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
 
   const { data: guestsData } = useSWR(`/events/${eventId}/messages/guests`, fetcher);
   const { data: historyData, mutate: mutateHistory } = useSWR(`/events/${eventId}/messages?pageSize=100`, fetcher);
-  const { data: balanceData } = useSWR(`/events/${eventId}/messages/balance`, fetcher);
+  const { data: balanceData, mutate: mutateBalance, isValidating: balanceValidating } = useSWR(`/events/${eventId}/messages/balance`, fetcher);
   const { data: smsStatusData } = useSWR("/sms/status", fetcher);
 
   const guests: Guest[] = guestsData?.data ?? [];
@@ -202,15 +202,50 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <h1 className="page-title flex-1">Messages</h1>
-        <div className="flex items-center gap-3 text-xs text-slate-500">
-          <span>{guestsWithPhone}/{guests.length} available with phone</span>
-          {smsBalance && (
-            <span className="badge badge-green">
-              SMS: {smsBalance.display} · {(smsBalance.smsCount ?? 0).toLocaleString()} SMS · {(smsBalance.whatsappCount ?? 0).toLocaleString()} WhatsApp
-            </span>
-          )}
-        </div>
+        <span className="text-xs text-slate-500">{guestsWithPhone}/{guests.length} available with phone</span>
       </div>
+
+      {smsBalance && (
+        <section className="card overflow-hidden p-0">
+          <div className="grid gap-0 sm:grid-cols-[minmax(0,1.35fr)_1fr_1fr]">
+            <div className="flex items-center gap-4 px-4 py-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-entron-blue/10 text-entron-blue">
+                <WalletCards className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Account Balance</p>
+                <p className="mt-1 truncate text-xl font-bold text-slate-100">{smsBalance.display}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{smsBalance.channel || "Internet Channel"}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void mutateBalance()}
+                disabled={balanceValidating}
+                className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100 disabled:opacity-50"
+                title="Refresh account balance"
+              >
+                <RefreshCw className={`h-4 w-4 ${balanceValidating ? "animate-spin" : ""}`} />
+              </button>
+            </div>
+            <div className="border-t border-entron-dark-border px-4 py-4 sm:border-l sm:border-t-0">
+              <p className="text-xs font-semibold text-slate-500">Estimated SMS</p>
+              <div className="mt-2 flex items-end gap-2">
+                <Phone className="mb-1 h-4 w-4 text-blue-400" />
+                <p className="text-2xl font-bold text-slate-100">{(smsBalance.smsCount ?? 0).toLocaleString()}</p>
+                <span className="mb-1 text-xs text-slate-500">messages</span>
+              </div>
+            </div>
+            <div className="border-t border-entron-dark-border px-4 py-4 sm:border-l sm:border-t-0">
+              <p className="text-xs font-semibold text-slate-500">Estimated WhatsApp</p>
+              <div className="mt-2 flex items-end gap-2">
+                <MessageSquare className="mb-1 h-4 w-4 text-green-400" />
+                <p className="text-2xl font-bold text-slate-100">{(smsBalance.whatsappCount ?? 0).toLocaleString()}</p>
+                <span className="mb-1 text-xs text-slate-500">messages</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Tabs */}
       <div className="flex border-b border-entron-dark-border">
