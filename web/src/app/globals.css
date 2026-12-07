@@ -537,58 +537,6 @@ table.entron-table thead th {
     overscroll-behavior-y: none;
   }
 
-  .entron-liquid-nav {
-    height: 64px;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 24px;
-    overflow: hidden;
-    background:
-      linear-gradient(135deg, rgba(32, 41, 58, 0.94), rgba(10, 18, 31, 0.96));
-    box-shadow:
-      0 18px 40px rgba(15, 23, 42, 0.24),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(22px) saturate(160%);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
-  }
-
-  .entron-liquid-nav::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(circle at 18% 20%, rgba(255, 255, 255, 0.10), transparent 24%),
-      linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.06) 48%, transparent 76%);
-  }
-
-  .liquid-nav-active {
-    position: absolute;
-    top: 8px;
-    z-index: 1;
-    height: 48px;
-    border-radius: 18px;
-    transition: left 320ms cubic-bezier(.22, 1, .36, 1);
-    background:
-      radial-gradient(circle at 28% 30%, rgba(255, 255, 255, 0.26), transparent 22%),
-      linear-gradient(135deg, rgba(107, 180, 120, 0.98), rgba(35, 124, 74, 0.98));
-    border: 1px solid rgba(190, 255, 205, 0.24);
-    box-shadow:
-      0 8px 22px rgba(31, 120, 70, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.30),
-      inset 0 -1px 0 rgba(5, 60, 34, 0.28);
-  }
-
-  .liquid-nav-active::after {
-    content: "";
-    position: absolute;
-    width: 18px;
-    height: 18px;
-    right: 3px;
-    top: 3px;
-    border-radius: 9999px;
-    background: rgba(183, 255, 203, 0.14);
-    filter: blur(1px);
-  }
 
   .mobile-dashboard-grid {
     gap: 10px;

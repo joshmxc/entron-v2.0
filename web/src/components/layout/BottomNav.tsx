@@ -27,22 +27,11 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="entron-liquid-nav md:hidden fixed z-30"
-      style={{
-        left: 10,
-        right: 10,
-        bottom: "calc(10px + env(safe-area-inset-bottom))",
-      }}
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 backdrop-blur-xl"
+      style={{ backgroundColor: "var(--header)", borderTop: "1px solid var(--border)" }}
     >
-      <span
-        className="liquid-nav-active"
-        style={{
-          width: 76,
-          left: `calc(${(100 / visibleItems.length) * Math.max(0, visibleItems.findIndex((item) => pathname.startsWith(item.href)))}% + ${100 / visibleItems.length / 2}% - 38px)`,
-        }}
-      />
       <div
-        className="relative z-10 grid h-[64px] w-full items-center justify-items-center"
+        className="grid h-[68px] w-full items-center justify-items-center px-1"
         style={{ gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))`, paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {visibleItems.map(({ href, label, icon: Icon, highlight }) => {
@@ -50,13 +39,16 @@ export default function BottomNav() {
 
           // Icon container background
           const containerCls = cn(
-            "flex h-6 w-9 items-center justify-center rounded-lg transition-all",
-            active ? "text-white" : ""
+            "w-10 h-10 flex items-center justify-center rounded-xl transition-all",
+            highlight && active ? "bg-entron-blue shadow-lg" :
+            highlight && !active ? "bg-entron-blue/10" :
+            active ? "bg-entron-blue/10" : ""
           );
 
           const iconCls = cn(
-            "w-[19px] h-[19px] transition-colors",
-            active ? "text-white" : ""
+            "w-5 h-5 transition-colors",
+            highlight && active ? "text-white" :
+            active || highlight ? "text-entron-blue" : ""
           );
 
           const iconStyle = !active && !highlight ? { color: "var(--text-faint)" } : {};
@@ -69,12 +61,22 @@ export default function BottomNav() {
               aria-current={active ? "page" : undefined}
               className="relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-1 px-1"
             >
-              <div className={containerCls}>
+              {highlight && (
+                <span
+                  className="absolute -top-4 flex h-12 w-12 items-center justify-center rounded-full border-[5px]"
+                  style={{ borderColor: "var(--header)", backgroundColor: active ? "var(--accent)" : "var(--surface)", boxShadow: "0 8px 20px rgba(37,99,235,.28)" }}
+                >
+                  <Icon className={cn("h-5 w-5", active ? "text-white" : "text-entron-blue")} />
+                </span>
+              )}
+              <div className={highlight ? "h-7 w-10" : cn(containerCls, "h-9 w-9")}>
+                {!highlight && (
                 <Icon className={iconCls} style={iconStyle} />
+                )}
               </div>
               <span
-                className={cn("mt-0.5 truncate text-[9px] font-semibold", active ? "text-white" : "")}
-                style={!active ? { color: "rgba(235,235,245,.68)" } : {}}
+                className={cn("mt-auto pb-1.5 text-[10px] font-medium truncate", highlight ? "pt-5" : "", active ? "text-entron-blue" : "")}
+                style={!active ? { color: "var(--text-faint)" } : {}}
               >
                 {label}
               </span>
