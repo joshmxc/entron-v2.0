@@ -26,8 +26,8 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 pb-safe"
-      style={{ backgroundColor: "var(--surface)", borderTop: "1px solid var(--border)" }}
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 pb-safe backdrop-blur-xl"
+      style={{ backgroundColor: "var(--header)", borderTop: "1px solid var(--border)" }}
     >
       <div className="grid h-16 w-full grid-cols-5 items-center justify-items-center px-1">
         {visibleItems.map(({ href, label, icon: Icon, highlight }) => {

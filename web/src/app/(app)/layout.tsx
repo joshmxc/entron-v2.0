@@ -7,6 +7,7 @@ import BottomNav from "@/components/layout/BottomNav";
 import Header from "@/components/layout/Header";
 import { useOfflineQueue } from "@/hooks/useOfflineQueue";
 import ThemeProvider from "@/components/ThemeProvider";
+import api from "@/lib/api";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, accessToken } = useAuthStore();
@@ -15,9 +16,29 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useOfflineQueue();
 
   useEffect(() => {
-    // Wait one tick for Zustand rehydration before checking auth
-    const t = setTimeout(() => setReady(true), 50);
-    return () => clearTimeout(t);
+    let cancelled = false;
+    const restoreSession = async () => {
+      await useAuthStore.persist?.rehydrate?.();
+      if (cancelled) return;
+      const current = useAuthStore.getState();
+      if (current.accessToken) {
+        if (!cancelled) setReady(true);
+        return;
+      }
+      try {
+        const response = await api.post("/auth/refresh");
+        if (cancelled) return;
+        useAuthStore.getState().setAccessToken(response.data.data.accessToken);
+        setReady(true);
+      } catch {
+        if (!cancelled) {
+          useAuthStore.getState().clear();
+          setReady(true);
+        }
+      }
+    };
+    void restoreSession();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -37,7 +58,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div className="min-w-0 w-full flex-1 md:ml-64 flex flex-col min-h-screen">
         <Header />
-        <main className="flex-1 min-w-0 w-full max-w-[100vw] p-3 sm:p-4 md:p-6 pb-24 md:pb-6 overflow-x-hidden">
+        <main className="flex-1 min-w-0 w-full max-w-[100vw] px-3 py-4 sm:px-5 md:px-7 md:py-6 pb-24 md:pb-8 overflow-x-hidden">
           {children}
         </main>
       </div>

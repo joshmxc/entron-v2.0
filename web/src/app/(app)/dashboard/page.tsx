@@ -55,7 +55,7 @@ function MetricCard({
 }) {
   return (
     <div
-      className="min-w-0 rounded-2xl border p-4"
+      className="card-hover min-w-0 rounded-2xl border p-4"
       style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -368,7 +368,7 @@ export default function DashboardPage() {
               <Link
                 key={href}
                 href={href}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
+                className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all hover:-translate-y-px hover:bg-[var(--surface-2)]"
                 style={{ color: "var(--text)" }}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--surface-2)" }}>

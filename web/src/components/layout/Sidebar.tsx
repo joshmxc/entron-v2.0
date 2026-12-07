@@ -44,7 +44,7 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="p-5" style={{ borderBottom: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-entron-blue rounded-xl flex items-center justify-center shadow-sm">
+          <div className="w-10 h-10 bg-entron-blue rounded-[14px] flex items-center justify-center shadow-lg shadow-blue-900/20">
             <span className="text-white font-bold text-lg leading-none">E</span>
           </div>
           <div>
@@ -57,7 +57,7 @@ export default function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
         {navItems
           .filter((item) => {
             if (item.adminOnly) return user?.role === "ADMIN";
