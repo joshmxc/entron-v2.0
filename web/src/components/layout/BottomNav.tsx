@@ -69,7 +69,7 @@ export default function BottomNav() {
                   <Icon className={cn("h-5 w-5", active ? "text-white" : "text-entron-blue")} />
                 </span>
               )}
-              <div className={highlight ? "h-7 w-10" : cn(containerCls, "h-9 w-9")}>
+              <div className={highlight ? "h-7 w-10" : containerCls}>
                 {!highlight && (
                 <Icon className={iconCls} style={iconStyle} />
                 )}
