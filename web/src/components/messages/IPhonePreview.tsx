@@ -41,7 +41,7 @@ export default function IPhonePreview({
   onNextRecipient,
 }: IPhonePreviewProps) {
   const isWhatsapp = channel !== "SMS";
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(80);
   const statusBarColor = isWhatsapp ? "#101b20" : "#ffffff";
   const statusTextColor = isWhatsapp ? "text-white" : "text-slate-950";
 

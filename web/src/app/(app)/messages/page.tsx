@@ -157,7 +157,9 @@ export default function MessagesPage() {
     : `Saa Starting time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
   const endingTimeLabel = selectedEvent?.endDate
     ? `Saa ${new Date(selectedEvent.endDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || getEventPeriod(selectedEvent.endDate)}`
-    : startingTimeLabel;
+    : selectedEvent?.startDate
+      ? `Saa ${new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || getEventPeriod(selectedEvent.startDate)}`
+      : `Saa Ending time${endingTimePeriod ? ` ${endingTimePeriod}` : ""}`;
   const encodingUnicode = /[^\\x00-\\x7F]/.test(message);
   const charactersPerSms = encodingUnicode ? 70 : 160;
   const smsPages = Math.ceil(message.length / charactersPerSms) || 1;
@@ -575,7 +577,7 @@ export default function MessagesPage() {
                 ? "Enter the value for {var1}, for example {{name}}"
                 : "Write your message...\n\nUse {{name}} for guest name"} />
             {activeWhatsappTemplate === "Mwaliko i" && (
-              <div className="grid gap-2 rounded-xl border border-green-700/40 bg-[#071611] p-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 rounded-xl border border-green-700/40 bg-[#071611] p-3 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setMessage((value) => value + "{tukio}")}
@@ -621,7 +623,7 @@ export default function MessagesPage() {
                   <span className="block text-[10px] uppercase tracking-wide text-slate-500">Ending Time</span>
                   <span className="mt-1 block text-sm font-medium text-green-300">{endingTimeLabel}</span>
                   <select
-                    value={endingTimePeriod || (selectedEvent?.endDate ? getEventPeriod(selectedEvent.endDate) : "")}
+                    value={endingTimePeriod || getEventPeriod(selectedEvent?.endDate || selectedEvent?.startDate)}
                     onChange={(event) => setEndingTimePeriod(event.target.value as EventPeriod)}
                     onClick={(event) => event.stopPropagation()}
                     className="mt-2 w-full text-xs"

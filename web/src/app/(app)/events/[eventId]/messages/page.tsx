@@ -139,7 +139,9 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
     : `Saa Starting time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
   const endingTimeLabel = event?.endDate
     ? `Saa ${new Date(event.endDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || getEventPeriod(event.endDate)}`
-    : startingTimeLabel;
+    : event?.startDate
+      ? `Saa ${new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || getEventPeriod(event.startDate)}`
+      : `Saa Ending time${endingTimePeriod ? ` ${endingTimePeriod}` : ""}`;
 
   const availableGuests = useMemo(() => {
     const seenPhones = new Set<string>();
@@ -519,7 +521,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
               </div>
             </div>
             {activeWhatsappTemplate === "Mwaliko i" && (
-              <div className="grid gap-2 rounded-xl border border-green-700/40 bg-[#071611] p-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 rounded-xl border border-green-700/40 bg-[#071611] p-3 sm:grid-cols-2">
                 {[
                   ["Event Name", event?.name || "Event", "{tukio}", null],
                   ["Date of Event", eventDateLabel, "{tarehe}", null],
@@ -548,7 +550,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                       </select>
                     ) : control === "ending-period" ? (
                       <select
-                        value={endingTimePeriod || (event?.endDate ? getEventPeriod(event.endDate) : "")}
+                        value={endingTimePeriod || getEventPeriod(event?.endDate || event?.startDate)}
                         onChange={(selection) => setEndingTimePeriod(selection.target.value as EventPeriod)}
                         onClick={(selection) => selection.stopPropagation()}
                         className="mt-2 w-full text-xs"
