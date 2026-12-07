@@ -8,7 +8,6 @@ import {
   QrCode,
   TrendingUp,
   AlertCircle,
-  ScanLine,
   ArrowUpRight,
   Palette,
   ReceiptText,
@@ -104,31 +103,16 @@ export default function DashboardPage() {
   const attendance = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
   const rsvp = eventData?.rsvp ?? { pending: 0, attending: 0, declined: 0, attendees: 0 };
   const paymentAmount = Number(stats?.data?.payments?.amount ?? 0);
-  const eventCount = Number(stats?.data?.eventCount ?? 0);
   const staff = Array.isArray(stats?.data?.staff) ? stats.data.staff : [];
 
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-muted)" }}>
-            Entron workspace
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight" style={{ color: "var(--text)" }}>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--text)" }}>
             Dashboard
           </h1>
-          <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-            {`All events (${eventCount}) · Welcome back, ${user?.name ?? "Admin"}`}
-          </p>
         </div>
-        <Link
-          href="/scanner"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white"
-          style={{ backgroundColor: "#1e3a8a", boxShadow: "0 8px 20px rgba(30,58,138,0.18)" }}
-        >
-          <ScanLine className="h-4 w-4" />
-          Start scanning
-        </Link>
       </div>
 
       <div className="mobile-dashboard-grid grid grid-cols-2 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
