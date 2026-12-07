@@ -260,7 +260,7 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
         }),
         prisma.event.findUnique({
           where: { id: eventId },
-          select: { name: true, startDate: true },
+          select: { name: true, startDate: true, endDate: true },
         }),
       ]);
       testPersonalisation = {
@@ -269,9 +269,14 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
         tarehe: event?.startDate
           ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
           : "",
-        mda: event?.startDate
+        starting: event?.startDate
           ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
           : `Saa ${eventTimePeriod || ""}`.trim(),
+        Ending: event?.endDate
+          ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
+          : event?.startDate
+            ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
+            : `Saa ${eventTimePeriod || ""}`.trim(),
       };
     }
     if (includeImageHeader && guestId && eventId) {

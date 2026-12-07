@@ -151,6 +151,12 @@ export default function MessagesPage() {
   const eventTimeLabel = selectedEvent?.startDate
     ? `Saa ${new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(selectedEvent.startDate)}`
     : `Saa Event time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
+  const startingTimeLabel = selectedEvent?.startDate
+    ? `Saa ${new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(selectedEvent.startDate)}`
+    : `Saa Starting time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
+  const endingTimeLabel = selectedEvent?.endDate
+    ? `Saa ${new Date(selectedEvent.endDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(selectedEvent.endDate)}`
+    : startingTimeLabel;
   const encodingUnicode = /[^\\x00-\\x7F]/.test(message);
   const charactersPerSms = encodingUnicode ? 70 : 160;
   const smsPages = Math.ceil(message.length / charactersPerSms) || 1;
@@ -247,7 +253,9 @@ export default function MessagesPage() {
           .replace(/\{tarehe\}/gi, selectedEvent?.startDate
             ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
             : scheduleDate || "Event date")
-          .replace(/\{mda\}/gi, eventTimeLabel);
+          .replace(/\{mda\}/gi, `${startingTimeLabel} mpaka ${endingTimeLabel}`)
+          .replace(/\{starting\}/gi, startingTimeLabel)
+          .replace(/\{Ending\}/gi, endingTimeLabel);
       }
       return "Your WhatsApp template preview appears here.";
     }
@@ -263,7 +271,9 @@ export default function MessagesPage() {
         .replace(/\{tarehe\}/gi, selectedEvent?.startDate
           ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
           : scheduleDate || "Event date")
-        .replace(/\{mda\}/gi, eventTimeLabel);
+        .replace(/\{mda\}/gi, `${startingTimeLabel} mpaka ${endingTimeLabel}`)
+        .replace(/\{starting\}/gi, startingTimeLabel)
+        .replace(/\{Ending\}/gi, endingTimeLabel);
     }
     if (activeWhatsappTemplate.toLowerCase().includes("wedding")) {
       return `Habari ${whatsappPersonalisation},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini`;
@@ -583,11 +593,11 @@ export default function MessagesPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMessage((value) => value + "{mda}")}
+                  onClick={() => setMessage((value) => value + "{starting}")}
                   className="rounded-lg border border-green-700/40 px-3 py-2 text-left"
                 >
-                  <span className="block text-[10px] uppercase tracking-wide text-slate-500">Time of Event</span>
-                  <span className="mt-1 block text-sm font-medium text-green-300">{eventTimeLabel}</span>
+                  <span className="block text-[10px] uppercase tracking-wide text-slate-500">Starting Time</span>
+                  <span className="mt-1 block text-sm font-medium text-green-300">{startingTimeLabel}</span>
                   <select
                     value={eventTimePeriod || (selectedEvent ? getEventPeriod(selectedEvent.startDate) : "")}
                     onChange={(event) => setEventTimePeriod(event.target.value as EventPeriod)}
@@ -599,6 +609,15 @@ export default function MessagesPage() {
                     <option value="Jioni">Jioni</option>
                     <option value="Usiku">Usiku</option>
                   </select>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMessage((value) => value + "{Ending}")}
+                  className="rounded-lg border border-green-700/40 px-3 py-2 text-left"
+                >
+                  <span className="block text-[10px] uppercase tracking-wide text-slate-500">Ending Time</span>
+                  <span className="mt-1 block text-sm font-medium text-green-300">{endingTimeLabel}</span>
+                  <span className="mt-1 block font-mono text-[10px] text-slate-500">{`{Ending}`}</span>
                 </button>
               </div>
             )}
@@ -628,7 +647,9 @@ export default function MessagesPage() {
                       .replace(/\{tarehe\}/gi, selectedEvent?.startDate
                         ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
                         : scheduleDate || "Event date")
-                      .replace(/\{mda\}/gi, eventTimeLabel)}
+                      .replace(/\{mda\}/gi, `${startingTimeLabel} mpaka ${endingTimeLabel}`)
+                      .replace(/\{starting\}/gi, startingTimeLabel)
+                      .replace(/\{Ending\}/gi, endingTimeLabel)}
                   </p>
                   {activeWhatsappTemplateButtons.length > 0 && (
                     <div className="mt-2 space-y-1.5">
@@ -659,7 +680,8 @@ export default function MessagesPage() {
                         ["{mgeni}", "Guest"],
                         ["{tukio}", "Event"],
                         ["{tarehe}", "Date"],
-                        ["{mda}", "Time"],
+                        ["{starting}", "Starting"],
+                        ["{Ending}", "Ending"],
                       ] as [string, string][]
                     : []),
                   ["{{guest}}", "Guest"],

@@ -133,6 +133,12 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const eventTimeLabel = event?.startDate
     ? `Saa ${new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(event.startDate)}`
     : `Saa Event time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
+  const startingTimeLabel = event?.startDate
+    ? `Saa ${new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(event.startDate)}`
+    : `Saa Starting time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
+  const endingTimeLabel = event?.endDate
+    ? `Saa ${new Date(event.endDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(event.endDate)}`
+    : startingTimeLabel;
 
   const availableGuests = useMemo(() => {
     const seenPhones = new Set<string>();
@@ -514,7 +520,8 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                 {[
                   ["Event Name", event?.name || "Event", "{tukio}", null],
                   ["Date of Event", eventDateLabel, "{tarehe}", null],
-                  ["Time of Event", eventTimeLabel, "{mda}", "period"],
+                  ["Starting Time", startingTimeLabel, "{starting}", "period"],
+                  ["Ending Time", endingTimeLabel, "{Ending}", null],
                 ].map(([label, value, variable, control]) => (
                   <button
                     key={variable}
@@ -567,7 +574,9 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                       .replace(/\{mgeni\}/gi, previewName)
                       .replace(/\{tukio\}/gi, event?.name || "Event")
                       .replace(/\{tarehe\}/gi, eventDateLabel)
-                      .replace(/\{mda\}/gi, eventTimeLabel)}
+                      .replace(/\{mda\}/gi, `${startingTimeLabel} mpaka ${endingTimeLabel}`)
+                      .replace(/\{starting\}/gi, startingTimeLabel)
+                      .replace(/\{Ending\}/gi, endingTimeLabel)}
                   </p>
                   <div className="mt-2 space-y-1.5">
                     {activeWhatsappTemplateButtons.map((button: string) => (
@@ -597,7 +606,8 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                       ["{mgeni}", "Guest"],
                       ["{tukio}", "Event"],
                       ["{tarehe}", "Date"],
-                      ["{mda}", "Time"],
+                      ["{starting}", "Starting"],
+                      ["{Ending}", "Ending"],
                     ] as [string, string][]
                   : []),
                 ["{{guest}}", "Guest"],

@@ -148,10 +148,10 @@ export const config = {
         if (name === "Mwaliko i") {
           return {
             name,
-            body: "Habari {mgeni}\n\nTafadhali pokea mwaliko wa {tukio}, Itakayofanyika {tarehe}, {mda}.\n\nTafadhali bofya chaguo mojawapo hapo chini kuthibitisha ushiriki\n\nKaribu Sana!",
+            body: "Habari {mgeni}\n\nTafadhali pokea mwaliko wa {tukio}, Itakayofanyika {tarehe}, {starting} mpaka {Ending}.\n\nTafadhali bofya chaguo mojawapo hapo chini kuthibitisha ushiriki\n\nKaribu Sana!",
             buttons: [],
             headerImage: true,
-            placeholders: ["mgeni", "tukio", "tarehe", "mda"],
+            placeholders: ["mgeni", "tukio", "tarehe", "starting", "Ending"],
           };
         }
         return {
