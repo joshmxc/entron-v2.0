@@ -117,6 +117,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
   const [eventTimePeriod, setEventTimePeriod] = useState<EventPeriod | "">("");
+  const [endingTimePeriod, setEndingTimePeriod] = useState<EventPeriod | "">("");
   const activeWhatsappAccount = whatsappAccount || smsStatus?.whatsappAccount || whatsappAccounts[0] || "";
   const activeWhatsappTemplate = whatsappTemplate || smsStatus?.whatsappTemplate || whatsappTemplates[0] || "";
   const activeWhatsappTemplateOption = whatsappTemplateOptions.find((template) => template.name === activeWhatsappTemplate)
@@ -137,7 +138,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
     ? `Saa ${new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(event.startDate)}`
     : `Saa Starting time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
   const endingTimeLabel = event?.endDate
-    ? `Saa ${new Date(event.endDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(event.endDate)}`
+    ? `Saa ${new Date(event.endDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || getEventPeriod(event.endDate)}`
     : startingTimeLabel;
 
   const availableGuests = useMemo(() => {
@@ -193,6 +194,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
         date: scheduleDate || undefined,
         time: scheduleTime || undefined,
         eventTimePeriod: eventTimePeriod || (event ? getEventPeriod(event.startDate) : undefined),
+        endingTimePeriod: endingTimePeriod || (event?.endDate ? getEventPeriod(event.endDate) : undefined),
       });
       setSendResult(res.data.data);
       await mutateHistory();
@@ -237,6 +239,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
         eventId,
         guestId: previewGuest?.id,
         eventTimePeriod: eventTimePeriod || (event ? getEventPeriod(event.startDate) : undefined),
+        endingTimePeriod: endingTimePeriod || (event?.endDate ? getEventPeriod(event.endDate) : undefined),
       });
       setWhatsappTestResult(res.data.data);
     } finally {
@@ -521,7 +524,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                   ["Event Name", event?.name || "Event", "{tukio}", null],
                   ["Date of Event", eventDateLabel, "{tarehe}", null],
                   ["Starting Time", startingTimeLabel, "{starting}", "period"],
-                  ["Ending Time", endingTimeLabel, "{Ending}", null],
+                  ["Ending Time", endingTimeLabel, "{Ending}", "ending-period"],
                 ].map(([label, value, variable, control]) => (
                   <button
                     key={variable}
@@ -535,6 +538,18 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                       <select
                         value={eventTimePeriod || (event ? getEventPeriod(event.startDate) : "")}
                         onChange={(selection) => setEventTimePeriod(selection.target.value as EventPeriod)}
+                        onClick={(selection) => selection.stopPropagation()}
+                        className="mt-2 w-full text-xs"
+                      >
+                        <option value="Asubuhi">Asubuhi</option>
+                        <option value="Mchana">Mchana</option>
+                        <option value="Jioni">Jioni</option>
+                        <option value="Usiku">Usiku</option>
+                      </select>
+                    ) : control === "ending-period" ? (
+                      <select
+                        value={endingTimePeriod || (event?.endDate ? getEventPeriod(event.endDate) : "")}
+                        onChange={(selection) => setEndingTimePeriod(selection.target.value as EventPeriod)}
                         onClick={(selection) => selection.stopPropagation()}
                         className="mt-2 w-full text-xs"
                       >

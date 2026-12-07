@@ -42,9 +42,10 @@ export async function sendBulkMessages(opts: {
   date?: string;
   time?: string;
   eventTimePeriod?: "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
+  endingTimePeriod?: "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
   sentBy: string;
 }) {
-  const { guestIds, message, channel, senderId, whatsappAccount, whatsappTemplate, whatsappMessageParameter, whatsappHeaderImage, date, time, eventTimePeriod, sentBy } = opts;
+  const { guestIds, message, channel, senderId, whatsappAccount, whatsappTemplate, whatsappMessageParameter, whatsappHeaderImage, date, time, eventTimePeriod, endingTimePeriod, sentBy } = opts;
   const results = {
     sent: 0,
     failed: 0,
@@ -219,7 +220,7 @@ export async function sendBulkMessages(opts: {
                 ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
                 : time ? `Saa ${time} ${eventTimePeriod || ""}`.trim() : `Saa ${eventTimePeriod || ""}`.trim(),
               Ending: event?.endDate
-                ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
+                ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || eventTimePeriod || ""}`.trim()
                 : event?.startDate
                   ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
                   : `Saa ${eventTimePeriod || ""}`.trim(),

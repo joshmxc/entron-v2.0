@@ -131,6 +131,7 @@ export default function MessagesPage() {
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
   const [eventTimePeriod, setEventTimePeriod] = useState<EventPeriod | "">("");
+  const [endingTimePeriod, setEndingTimePeriod] = useState<EventPeriod | "">("");
   const [previewGuestId, setPreviewGuestId] = useState("");
   const [confirmChannel, setConfirmChannel] = useState<Channel | null>(null);
   const [resendingId, setResendingId] = useState("");
@@ -155,7 +156,7 @@ export default function MessagesPage() {
     ? `Saa ${new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(selectedEvent.startDate)}`
     : `Saa Starting time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
   const endingTimeLabel = selectedEvent?.endDate
-    ? `Saa ${new Date(selectedEvent.endDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(selectedEvent.endDate)}`
+    ? `Saa ${new Date(selectedEvent.endDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || getEventPeriod(selectedEvent.endDate)}`
     : startingTimeLabel;
   const encodingUnicode = /[^\\x00-\\x7F]/.test(message);
   const charactersPerSms = encodingUnicode ? 70 : 160;
@@ -195,6 +196,7 @@ export default function MessagesPage() {
         eventId,
         guestId: previewGuest?.id,
         eventTimePeriod: eventTimePeriod || (selectedEvent ? getEventPeriod(selectedEvent.startDate) : undefined),
+        endingTimePeriod: endingTimePeriod || (selectedEvent?.endDate ? getEventPeriod(selectedEvent.endDate) : undefined),
       });
       setWhatsappTestResult(res.data.data);
     } finally {
@@ -309,6 +311,7 @@ export default function MessagesPage() {
         date: scheduleDate || undefined,
         time: scheduleTime || undefined,
         eventTimePeriod: eventTimePeriod || (selectedEvent ? getEventPeriod(selectedEvent.startDate) : undefined),
+        endingTimePeriod: endingTimePeriod || (selectedEvent?.endDate ? getEventPeriod(selectedEvent.endDate) : undefined),
       });
       setSendResult(res.data.data);
       await mutateHistory();
@@ -617,7 +620,17 @@ export default function MessagesPage() {
                 >
                   <span className="block text-[10px] uppercase tracking-wide text-slate-500">Ending Time</span>
                   <span className="mt-1 block text-sm font-medium text-green-300">{endingTimeLabel}</span>
-                  <span className="mt-1 block font-mono text-[10px] text-slate-500">{`{Ending}`}</span>
+                  <select
+                    value={endingTimePeriod || (selectedEvent?.endDate ? getEventPeriod(selectedEvent.endDate) : "")}
+                    onChange={(event) => setEndingTimePeriod(event.target.value as EventPeriod)}
+                    onClick={(event) => event.stopPropagation()}
+                    className="mt-2 w-full text-xs"
+                  >
+                    <option value="Asubuhi">Asubuhi</option>
+                    <option value="Mchana">Mchana</option>
+                    <option value="Jioni">Jioni</option>
+                    <option value="Usiku">Usiku</option>
+                  </select>
                 </button>
               </div>
             )}

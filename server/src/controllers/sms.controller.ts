@@ -231,7 +231,7 @@ export async function getBalance(_req: Request, res: Response): Promise<void> {
 }
 
 export async function testWhatsApp(req: Request, res: Response): Promise<void> {
-  const { phone, personalisation, account, template, parameter, imageUrl, includeImageHeader, eventId, guestId, eventTimePeriod } = req.body as {
+  const { phone, personalisation, account, template, parameter, imageUrl, includeImageHeader, eventId, guestId, eventTimePeriod, endingTimePeriod } = req.body as {
     phone?: string;
     personalisation?: string;
     account?: string;
@@ -242,6 +242,7 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
     eventId?: string;
     guestId?: string;
     eventTimePeriod?: "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
+    endingTimePeriod?: "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
   };
 
   if (!phone || !personalisation) {
@@ -273,7 +274,7 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
           ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
           : `Saa ${eventTimePeriod || ""}`.trim(),
         Ending: event?.endDate
-          ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
+          ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || eventTimePeriod || ""}`.trim()
           : event?.startDate
             ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
             : `Saa ${eventTimePeriod || ""}`.trim(),
