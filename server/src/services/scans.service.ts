@@ -179,10 +179,9 @@ export async function processScan(
     const guestName = `${guest.firstName} ${guest.lastName}`.trim();
     const body =
       `Karibu ${guestName}!\n\n` +
-      `Tunafurahi kukukaribisha kwenye Harusi ya ${guest.event.name}.  ` +
-      `Tunakutakia muda mzuri wa kusherehekea pamoja nasi. ✨\n\n` +
-      `Uthibitisho wako wa kuingia kwenye tukio umekamilika.✅\n` +
-      `Karibu sana, na tufurahie pamoja! 🥂`;
+      `Tunakupokea kwa heshima kwenye ${guest.event.name}.\n\n` +
+      `Uthibitisho wako wa kuingia kwenye tukio umekamilika.\n` +
+      `Karibu sana kwa tukio letu.`;
     try {
       await sleep(WELCOME_SMS_DELAY_MS);
       const sms = await sendSMS(guest.phone, body, "HARUSI");
