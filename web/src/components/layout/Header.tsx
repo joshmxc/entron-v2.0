@@ -94,7 +94,7 @@ export default function Header() {
   );
 
   return (
-    <header className="h-16 flex items-center px-4 md:px-7 justify-between sticky top-0 z-10 backdrop-blur-xl"
+    <header className="entron-mobile-header h-16 flex items-center px-4 md:px-7 justify-between sticky top-0 z-10 backdrop-blur-xl"
       style={{ backgroundColor: "var(--header)", borderBottom: "1px solid var(--border)" }}>
 
       <h1 className="font-semibold text-base" style={{ color: "var(--text)" }}>{title}</h1>

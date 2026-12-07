@@ -55,7 +55,7 @@ function MetricCard({
 }) {
   return (
     <div
-      className="card-hover min-w-0 rounded-2xl border p-4"
+      className="mobile-dashboard-card card-hover min-w-0 rounded-2xl border p-4"
       style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -131,7 +131,7 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mobile-dashboard-grid grid grid-cols-2 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Total guests"
           value={total.toLocaleString()}
