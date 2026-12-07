@@ -231,7 +231,7 @@ export async function getBalance(_req: Request, res: Response): Promise<void> {
 }
 
 export async function testWhatsApp(req: Request, res: Response): Promise<void> {
-  const { phone, personalisation, account, template, parameter, imageUrl, includeImageHeader, eventId, guestId } = req.body as {
+  const { phone, personalisation, account, template, parameter, imageUrl, includeImageHeader, eventId, guestId, eventTimePeriod } = req.body as {
     phone?: string;
     personalisation?: string;
     account?: string;
@@ -241,6 +241,7 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
     includeImageHeader?: boolean;
     eventId?: string;
     guestId?: string;
+    eventTimePeriod?: "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
   };
 
   if (!phone || !personalisation) {
@@ -269,8 +270,8 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
           ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
           : "",
         mda: event?.startDate
-          ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
-          : "Saa",
+          ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
+          : `Saa ${eventTimePeriod || ""}`.trim(),
       };
     }
     if (includeImageHeader && guestId && eventId) {

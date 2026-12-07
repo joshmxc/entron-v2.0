@@ -10,6 +10,17 @@ import api from "@/lib/api";
 
 const fetcher = (url: string) => api.get(url).then((r) => r.data);
 
+type EventPeriod = "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
+
+function getEventPeriod(startDate?: string): EventPeriod {
+  if (!startDate) return "Jioni";
+  const hour = new Date(startDate).getHours();
+  if (hour >= 5 && hour < 12) return "Asubuhi";
+  if (hour >= 12 && hour < 16) return "Mchana";
+  if (hour >= 16 && hour < 20) return "Jioni";
+  return "Usiku";
+}
+
 type Channel = "WHATSAPP" | "SMS" | "BOTH";
 type GuestType = "SINGLE" | "DOUBLE" | "FAMILY" | "VIP";
 
@@ -105,6 +116,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const [whatsappHeaderImage, setWhatsappHeaderImage] = useState(smsStatus?.whatsappHeaderImage ?? true);
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
+  const [eventTimePeriod, setEventTimePeriod] = useState<EventPeriod | "">("");
   const activeWhatsappAccount = whatsappAccount || smsStatus?.whatsappAccount || whatsappAccounts[0] || "";
   const activeWhatsappTemplate = whatsappTemplate || smsStatus?.whatsappTemplate || whatsappTemplates[0] || "";
   const activeWhatsappTemplateOption = whatsappTemplateOptions.find((template) => template.name === activeWhatsappTemplate)
@@ -119,8 +131,8 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
     ? new Date(event.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
     : "Event date";
   const eventTimeLabel = event?.startDate
-    ? `Saa ${new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
-    : "Saa Event time";
+    ? `Saa ${new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(event.startDate)}`
+    : `Saa Event time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
 
   const availableGuests = useMemo(() => {
     const seenPhones = new Set<string>();
@@ -174,6 +186,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
         whatsappHeaderImage,
         date: scheduleDate || undefined,
         time: scheduleTime || undefined,
+        eventTimePeriod: eventTimePeriod || (event ? getEventPeriod(event.startDate) : undefined),
       });
       setSendResult(res.data.data);
       await mutateHistory();
@@ -217,6 +230,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
         includeImageHeader: whatsappHeaderImage,
         eventId,
         guestId: previewGuest?.id,
+        eventTimePeriod: eventTimePeriod || (event ? getEventPeriod(event.startDate) : undefined),
       });
       setWhatsappTestResult(res.data.data);
     } finally {
@@ -498,10 +512,10 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
             {activeWhatsappTemplate === "Mwaliko i" && (
               <div className="grid gap-2 rounded-xl border border-green-700/40 bg-[#071611] p-3 sm:grid-cols-3">
                 {[
-                  ["Event Name", event?.name || "Event", "{tukio}"],
-                  ["Date of Event", eventDateLabel, "{tarehe}"],
-                  ["Time of Event", eventTimeLabel, "{mda}"],
-                ].map(([label, value, variable]) => (
+                  ["Event Name", event?.name || "Event", "{tukio}", null],
+                  ["Date of Event", eventDateLabel, "{tarehe}", null],
+                  ["Time of Event", eventTimeLabel, "{mda}", "period"],
+                ].map(([label, value, variable, control]) => (
                   <button
                     key={variable}
                     type="button"
@@ -510,7 +524,21 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                   >
                     <span className="block text-[10px] uppercase tracking-wide text-slate-500">{label}</span>
                     <span className="mt-1 block truncate text-sm font-medium text-green-300">{value}</span>
-                    <span className="mt-1 block font-mono text-[10px] text-slate-500">{variable}</span>
+                    {control === "period" ? (
+                      <select
+                        value={eventTimePeriod || (event ? getEventPeriod(event.startDate) : "")}
+                        onChange={(selection) => setEventTimePeriod(selection.target.value as EventPeriod)}
+                        onClick={(selection) => selection.stopPropagation()}
+                        className="mt-2 w-full text-xs"
+                      >
+                        <option value="Asubuhi">Asubuhi</option>
+                        <option value="Mchana">Mchana</option>
+                        <option value="Jioni">Jioni</option>
+                        <option value="Usiku">Usiku</option>
+                      </select>
+                    ) : (
+                      <span className="mt-1 block font-mono text-[10px] text-slate-500">{variable}</span>
+                    )}
                   </button>
                 ))}
               </div>

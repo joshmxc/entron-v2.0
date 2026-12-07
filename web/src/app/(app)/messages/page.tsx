@@ -35,6 +35,17 @@ interface Message { id: string; phone: string; body: string; channel: string; st
 const TYPE_LABEL: Record<GuestType, string> = { SINGLE: "Single", DOUBLE: "Double", FAMILY: "Family", VIP: "VIP" };
 const TYPE_COLOR: Record<GuestType, string> = { SINGLE: "badge-blue", DOUBLE: "badge-purple", FAMILY: "badge-green", VIP: "badge-yellow" };
 
+type EventPeriod = "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
+
+function getEventPeriod(startDate?: string): EventPeriod {
+  if (!startDate) return "Jioni";
+  const hour = new Date(startDate).getHours();
+  if (hour >= 5 && hour < 12) return "Asubuhi";
+  if (hour >= 12 && hour < 16) return "Mchana";
+  if (hour >= 16 && hour < 20) return "Jioni";
+  return "Usiku";
+}
+
 const CHANNEL_OPTIONS: { value: Channel; label: string; icon: React.ReactNode; color: string }[] = [
   { value: "SMS",      label: "SMS",            icon: <Phone className="w-4 h-4" />,         color: "border-blue-500 bg-blue-500/10 text-blue-400" },
   { value: "WHATSAPP", label: "WhatsApp",       icon: <MessageSquare className="w-4 h-4" />, color: "border-green-500 bg-blue-500/10 text-blue-400" },
@@ -119,6 +130,7 @@ export default function MessagesPage() {
   const [whatsappHeaderImage, setWhatsappHeaderImage] = useState(smsStatus?.whatsappHeaderImage ?? true);
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
+  const [eventTimePeriod, setEventTimePeriod] = useState<EventPeriod | "">("");
   const [previewGuestId, setPreviewGuestId] = useState("");
   const [confirmChannel, setConfirmChannel] = useState<Channel | null>(null);
   const [resendingId, setResendingId] = useState("");
@@ -137,8 +149,8 @@ export default function MessagesPage() {
     ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
     : "Event date";
   const eventTimeLabel = selectedEvent?.startDate
-    ? `Saa ${new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
-    : "Saa Event time";
+    ? `Saa ${new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || getEventPeriod(selectedEvent.startDate)}`
+    : `Saa Event time${eventTimePeriod ? ` ${eventTimePeriod}` : ""}`;
   const encodingUnicode = /[^\\x00-\\x7F]/.test(message);
   const charactersPerSms = encodingUnicode ? 70 : 160;
   const smsPages = Math.ceil(message.length / charactersPerSms) || 1;
@@ -176,6 +188,7 @@ export default function MessagesPage() {
         includeImageHeader: whatsappHeaderImage,
         eventId,
         guestId: previewGuest?.id,
+        eventTimePeriod: eventTimePeriod || (selectedEvent ? getEventPeriod(selectedEvent.startDate) : undefined),
       });
       setWhatsappTestResult(res.data.data);
     } finally {
@@ -285,6 +298,7 @@ export default function MessagesPage() {
         whatsappHeaderImage,
         date: scheduleDate || undefined,
         time: scheduleTime || undefined,
+        eventTimePeriod: eventTimePeriod || (selectedEvent ? getEventPeriod(selectedEvent.startDate) : undefined),
       });
       setSendResult(res.data.data);
       await mutateHistory();
@@ -574,7 +588,17 @@ export default function MessagesPage() {
                 >
                   <span className="block text-[10px] uppercase tracking-wide text-slate-500">Time of Event</span>
                   <span className="mt-1 block text-sm font-medium text-green-300">{eventTimeLabel}</span>
-                  <span className="mt-1 block font-mono text-[10px] text-slate-500">{`{mda}`}</span>
+                  <select
+                    value={eventTimePeriod || (selectedEvent ? getEventPeriod(selectedEvent.startDate) : "")}
+                    onChange={(event) => setEventTimePeriod(event.target.value as EventPeriod)}
+                    onClick={(event) => event.stopPropagation()}
+                    className="mt-2 w-full text-xs"
+                  >
+                    <option value="Asubuhi">Asubuhi</option>
+                    <option value="Mchana">Mchana</option>
+                    <option value="Jioni">Jioni</option>
+                    <option value="Usiku">Usiku</option>
+                  </select>
                 </button>
               </div>
             )}

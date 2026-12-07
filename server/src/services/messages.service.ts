@@ -41,9 +41,10 @@ export async function sendBulkMessages(opts: {
   whatsappHeaderImage?: boolean;
   date?: string;
   time?: string;
+  eventTimePeriod?: "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
   sentBy: string;
 }) {
-  const { guestIds, message, channel, senderId, whatsappAccount, whatsappTemplate, whatsappMessageParameter, whatsappHeaderImage, date, time, sentBy } = opts;
+  const { guestIds, message, channel, senderId, whatsappAccount, whatsappTemplate, whatsappMessageParameter, whatsappHeaderImage, date, time, eventTimePeriod, sentBy } = opts;
   const results = {
     sent: 0,
     failed: 0,
@@ -215,8 +216,8 @@ export async function sendBulkMessages(opts: {
                   ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
                   : date || "",
               mda: event?.startDate
-                ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
-                : time ? `Saa ${time}` : "Saa",
+                ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
+                : time ? `Saa ${time} ${eventTimePeriod || ""}`.trim() : `Saa ${eventTimePeriod || ""}`.trim(),
               }
             : undefined
         );
