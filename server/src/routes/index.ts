@@ -12,6 +12,7 @@ import messagesRouter from "./messages";
 import smsRouter from "./sms";
 import publicRouter from "./public";
 import invoicesRouter from "./invoices";
+import scheduledRouter from "./scheduled";
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use("/health", healthRouter);
 router.use("/sms", smsRouter);
 router.use("/public", publicRouter);
 router.use("/invoices", invoicesRouter);
+router.use("/scheduled", scheduledRouter);
 
 export default router;

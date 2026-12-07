@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma";
 import { stkPush as mpesaPush } from "../lib/mpesa";
 import { initiatePayment as airtelPay } from "../lib/airtel";
 import { initiatePayment as tigoPay } from "../lib/tigopesa";
+import { writeAuditLog } from "./audit.service";
 
 export async function initiatePayment(data: {
   eventId: string;
@@ -90,9 +91,16 @@ export async function handleMpesaCallback(body: Record<string, unknown>) {
   }
 
   const status = resultCode === 0 ? "COMPLETED" : "FAILED";
-  await prisma.payment.update({
-    where: { id: payment.id },
+  await prisma.payment.updateMany({
+    where: { id: payment.id, status: "PENDING" },
     data: { status, providerRef: receipt ?? null, callbackPayload: body as object },
+  });
+  await writeAuditLog({
+    action: "PAYMENT_CALLBACK",
+    entityType: "Payment",
+    entityId: payment.id,
+    eventId: payment.eventId,
+    metadata: { provider: "MPESA", resultCode, status, idempotent: payment.status !== "PENDING" },
   });
 
 }
@@ -109,9 +117,16 @@ export async function handleAirtelCallback(body: Record<string, unknown>) {
   }
 
   const status = txn.status === "TS" ? "COMPLETED" : "FAILED";
-  await prisma.payment.update({
-    where: { id: payment.id },
+  await prisma.payment.updateMany({
+    where: { id: payment.id, status: "PENDING" },
     data: { status, providerRef: txn.airtel_money_id as string, callbackPayload: body as object },
+  });
+  await writeAuditLog({
+    action: "PAYMENT_CALLBACK",
+    entityType: "Payment",
+    entityId: payment.id,
+    eventId: payment.eventId,
+    metadata: { provider: "AIRTEL", status, idempotent: payment.status !== "PENDING" },
   });
 
 }

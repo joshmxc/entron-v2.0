@@ -17,6 +17,7 @@ const nodeEnv = optional("NODE_ENV", "development");
 const jwtSecret = optional("JWT_SECRET", "dev-secret-change-me");
 const jwtRefreshSecret = optional("JWT_REFRESH_SECRET", "dev-refresh-secret-change-me");
 const storageType = optional("STORAGE_TYPE", "local");
+const cronSecret = optional("CRON_SECRET");
 
 if (nodeEnv === "production") {
   if (jwtSecret.length < 32 || jwtSecret === "dev-secret-change-me") {
@@ -38,6 +39,7 @@ export const config = {
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
+  cronSecret: optional("CRON_SECRET"),
 
   db: {
     url: required("DATABASE_URL"),

@@ -36,6 +36,28 @@ export async function processScan(
     return result;
   }
 
+  if (payload.offlineTimestamp) {
+    const originalTimestamp = new Date(payload.offlineTimestamp);
+    if (Number.isFinite(originalTimestamp.getTime())) {
+      const duplicate = await prisma.scan.findFirst({
+        where: {
+          guestId: guest.id,
+          eventId: payload.eventId,
+          staffId,
+          syncedFromOffline: true,
+          originalTimestamp,
+        },
+        select: { id: true },
+      });
+      if (duplicate) {
+        return {
+          status: "ALREADY_SCANNED",
+          message: "This offline scan was already synchronized",
+        };
+      }
+    }
+  }
+
   const requestedAdmissions = payload.admissionCount;
   if (
     requestedAdmissions === undefined &&

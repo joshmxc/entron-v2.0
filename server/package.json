@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc && node -e \"require('fs').cpSync('generated', 'dist/server/generated', { recursive: true })\"",
-    "start": "node dist/server/src/index.js"
+    "start": "node dist/server/src/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -52,6 +54,8 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "ts-node-dev": "^2.0.0"
+    "supertest": "^7.1.4",
+    "ts-node-dev": "^2.0.0",
+    "vitest": "^3.2.4"
   }
 }

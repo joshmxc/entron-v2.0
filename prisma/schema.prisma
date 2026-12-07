@@ -272,6 +272,7 @@ model OutboundMessage {
   body       String
   channel    MessageChannel   @default(WHATSAPP)
   externalId String?          @map("external_id")
+  idempotencyKey String?      @unique @map("idempotency_key")
   status     InvitationStatus @default(PENDING)
   createdAt  DateTime         @default(now()) @map("created_at")
   updatedAt  DateTime         @updatedAt @map("updated_at")
@@ -318,6 +319,50 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  eventId    String?  @map("event_id")
+  metadata   Json?
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([actorId])
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([eventId])
+  @@map("audit_logs")
+}
+
+model ScheduledMessage {
+  id             String   @id @default(uuid())
+  eventId        String   @map("event_id")
+  sentBy         String   @map("sent_by")
+  guestIds       Json     @map("guest_ids")
+  message        String
+  channel        String
+  senderId       String?  @map("sender_id")
+  whatsappAccount String? @map("whatsapp_account")
+  whatsappTemplate String? @map("whatsapp_template")
+  whatsappParameters Json? @map("whatsapp_parameters")
+  scheduledAt    DateTime @map("scheduled_at")
+  status         String   @default("PENDING")
+  attempts       Int      @default(0)
+  idempotencyKey String   @unique @map("idempotency_key")
+  lastError      String?  @map("last_error")
+  processedAt    DateTime? @map("processed_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([status, scheduledAt])
+  @@index([eventId])
+  @@map("scheduled_messages")
 }
 
 model OfflineSyncLog {
