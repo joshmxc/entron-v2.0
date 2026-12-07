@@ -1,6 +1,6 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Sun, Moon, LogOut, WifiOff, ChevronDown, CheckCircle, XCircle, ScanLine } from "lucide-react";
+import { Bell, Sun, Moon, LogOut, WifiOff, ChevronDown, CheckCircle, XCircle, ScanLine, Search, LayoutDashboard, Calendar, Palette, ReceiptText, MessageSquare, UserCog } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useTheme } from "@/hooks/useTheme";
@@ -29,6 +29,8 @@ export default function Header() {
   const [online, setOnline] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [lastSeenCount, setLastSeenCount] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -51,6 +53,17 @@ export default function Header() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
   const isEventCardDesign = /^\/events\/[^/]+\/invitations(?:\/|$)/.test(pathname);
   const title = isEventCardDesign
     ? "Card Design"
@@ -68,6 +81,18 @@ export default function Header() {
     setLastSeenCount(recentScans.length);
   };
 
+  const quickLinks = [
+    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { label: "Events", href: "/events", icon: Calendar },
+    { label: "Card Design", href: "/invitations", icon: Palette, show: user?.role === "ADMIN" || Boolean(user?.canDesignCards) },
+    { label: "Invoices", href: "/invoices", icon: ReceiptText, show: user?.role === "ADMIN" },
+    { label: "Messages", href: "/messages", icon: MessageSquare, show: user?.role === "ADMIN" || Boolean(user?.canSendMessages) },
+    { label: "Staff", href: "/staff", icon: UserCog, show: user?.role === "ADMIN" },
+  ].filter((item) => item.show !== false);
+  const filteredLinks = quickLinks.filter((item) =>
+    item.label.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
   return (
     <header className="h-16 flex items-center px-4 md:px-7 justify-between sticky top-0 z-10 backdrop-blur-xl"
       style={{ backgroundColor: "var(--header)", borderBottom: "1px solid var(--border)" }}>
@@ -81,6 +106,16 @@ export default function Header() {
             <WifiOff className="w-3 h-3" /> Offline
           </div>
         )}
+
+        <button
+          type="button"
+          aria-label="Search Entron"
+          onClick={() => setSearchOpen(true)}
+          className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors"
+          style={{ backgroundColor: "var(--surface-2)", border: "1px solid var(--border)" }}
+        >
+          <Search className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
+        </button>
 
         {/* Theme toggle — mobile */}
         <button onClick={toggleTheme}
@@ -189,6 +224,61 @@ export default function Header() {
           )}
         </div>
       </div>
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-start justify-center px-3 pt-20 md:pt-24"
+          style={{ backgroundColor: "rgba(2,6,23,.48)", backdropFilter: "blur(8px)" }}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSearchOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Quick navigation"
+            className="w-full max-w-lg overflow-hidden rounded-2xl"
+            style={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)", boxShadow: "var(--shadow-md)" }}
+          >
+            <div className="flex items-center gap-2 border-b px-3 py-3" style={{ borderColor: "var(--border)" }}>
+              <Search className="h-4 w-4 shrink-0" style={{ color: "var(--text-muted)" }} />
+              <input
+                autoFocus
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setSearchOpen(false);
+                }}
+                placeholder="Search Entron..."
+                className="border-0 bg-transparent p-0 text-sm focus:shadow-none"
+              />
+            </div>
+            <div className="max-h-[360px] overflow-y-auto p-2">
+              {filteredLinks.length === 0 ? (
+                <p className="py-8 text-center text-sm" style={{ color: "var(--text-muted)" }}>No matching sections</p>
+              ) : filteredLinks.map(({ label, href, icon: Icon }) => (
+                <button
+                  key={href}
+                  type="button"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setSearch("");
+                    router.push(href);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition-colors"
+                  style={{ color: "var(--text)" }}
+                  onMouseEnter={(event) => { event.currentTarget.style.backgroundColor = "var(--surface-2)"; }}
+                  onMouseLeave={(event) => { event.currentTarget.style.backgroundColor = "transparent"; }}
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--surface-2)" }}>
+                    <Icon className="h-4 w-4 text-entron-blue" />
+                  </span>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

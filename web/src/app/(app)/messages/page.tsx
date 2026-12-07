@@ -383,10 +383,10 @@ export default function MessagesPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="page-title">Messages</h1>
         {smsBalance && (
-          <div className="text-xs text-slate-400 flex items-center gap-1.5">
+          <div className="hidden items-center gap-1.5 text-xs text-slate-400 sm:flex">
             <Phone className="w-3.5 h-3.5 text-blue-400" />
             <span>
               SMS Balance: <strong className="text-slate-200">{smsBalance.display}</strong>

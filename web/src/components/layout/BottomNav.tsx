@@ -26,10 +26,14 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 pb-safe backdrop-blur-xl"
+      aria-label="Mobile navigation"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 backdrop-blur-xl"
       style={{ backgroundColor: "var(--header)", borderTop: "1px solid var(--border)" }}
     >
-      <div className="grid h-16 w-full grid-cols-5 items-center justify-items-center px-1">
+      <div
+        className="grid h-[68px] w-full items-center justify-items-center px-1"
+        style={{ gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))`, paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
         {visibleItems.map(({ href, label, icon: Icon, highlight }) => {
           const active = pathname.startsWith(href);
 
@@ -51,12 +55,28 @@ export default function BottomNav() {
           const iconStyle = !active && !highlight ? { color: "var(--text-faint)" } : {};
 
           return (
-            <Link key={href} href={href} className="flex w-full min-w-0 flex-col items-center gap-0.5 px-1 py-1">
-              <div className={cn(containerCls, "h-9 w-9")}>
+            <Link
+              key={href}
+              href={href}
+              aria-label={label}
+              aria-current={active ? "page" : undefined}
+              className="relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-1 px-1"
+            >
+              {highlight && (
+                <span
+                  className="absolute -top-4 flex h-12 w-12 items-center justify-center rounded-full border-[5px]"
+                  style={{ borderColor: "var(--header)", backgroundColor: active ? "var(--accent)" : "var(--surface)", boxShadow: "0 8px 20px rgba(37,99,235,.28)" }}
+                >
+                  <Icon className={cn("h-5 w-5", active ? "text-white" : "text-entron-blue")} />
+                </span>
+              )}
+              <div className={highlight ? "h-7 w-10" : cn(containerCls, "h-9 w-9")}>
+                {!highlight && (
                 <Icon className={iconCls} style={iconStyle} />
+                )}
               </div>
               <span
-                className={cn("text-[10px] font-medium truncate", active ? "text-entron-blue" : "")}
+                className={cn("mt-auto pb-1.5 text-[10px] font-medium truncate", highlight ? "pt-5" : "", active ? "text-entron-blue" : "")}
                 style={!active ? { color: "var(--text-faint)" } : {}}
               >
                 {label}

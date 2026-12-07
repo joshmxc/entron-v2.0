@@ -228,8 +228,7 @@
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
 /* ── Page transitions ── */
-main > * { animation: pageIn 0.2s ease; }
-@keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+main > * { animation: none; }
 
 /* ── Scanner overlay ── */
 .scan-overlay { animation: fadeIn 0.15s ease-out; }
@@ -452,6 +451,50 @@ table.entron-table thead th {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  @media (max-width: 768px) {
+    html,
+    body {
+      overscroll-behavior-y: none;
+    }
+
+    .page-title {
+      font-size: 1.125rem;
+    }
+
+    .page-header {
+      position: sticky;
+      top: 4rem;
+      z-index: 8;
+      margin: -0.25rem -0.25rem 0.75rem;
+      padding: 0.25rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .card {
+      border-radius: 1.125rem;
+    }
+
+    .btn,
+    .btn-primary,
+    .btn-secondary {
+      min-height: 44px;
+    }
+
+    input,
+    select,
+    textarea {
+      min-height: 44px;
+    }
+
+    table.entron-table {
+      min-width: 0;
+    }
+
+    .table-container {
+      overflow: visible;
+    }
   }
 }
 

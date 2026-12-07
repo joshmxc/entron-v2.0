@@ -13,6 +13,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, accessToken } = useAuthStore();
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   useOfflineQueue();
 
   useEffect(() => {
@@ -22,18 +23,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
       const current = useAuthStore.getState();
       if (current.accessToken) {
-        if (!cancelled) setReady(true);
+        setReady(true);
         return;
       }
+      setReady(true);
       try {
         const response = await api.post("/auth/refresh");
         if (cancelled) return;
         useAuthStore.getState().setAccessToken(response.data.data.accessToken);
-        setReady(true);
       } catch {
         if (!cancelled) {
           useAuthStore.getState().clear();
-          setReady(true);
+          setRefreshFailed(true);
         }
       }
     };
@@ -42,8 +43,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (ready && (!user || !accessToken)) router.push("/login");
-  }, [ready, user, accessToken, router]);
+    if (ready && (!user || (refreshFailed && !accessToken))) router.push("/login");
+  }, [ready, user, accessToken, refreshFailed, router]);
 
   if (!ready || !user) return null;
 
