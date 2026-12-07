@@ -19,5 +19,6 @@ router.get("/", ctrl.listMessages);
 router.get("/guests", ctrl.getGuests);
 router.get("/balance", ctrl.getSMSBalance);
 router.post("/send", requirePermission("canSendMessages"), ctrl.sendMessages);
+router.post("/:messageId/resend", requirePermission("canSendMessages"), ctrl.resendMessage);
 
 export default router;

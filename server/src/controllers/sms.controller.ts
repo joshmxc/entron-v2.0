@@ -51,6 +51,9 @@ export async function getStatus(_req: Request, res: Response): Promise<void> {
       whatsappTemplates: config.nextsms.whatsappTemplates,
       whatsappMessageParameter: config.nextsms.whatsappMessageParameter,
       whatsappHeaderImage: config.nextsms.whatsappHeaderImage,
+      whatsappTemplateBody: config.nextsms.whatsappTemplateBody,
+      whatsappTemplateButtons: config.nextsms.whatsappTemplateButtons,
+      whatsappTemplateOptions: config.nextsms.whatsappTemplateOptions,
     },
   });
 }

@@ -107,6 +107,44 @@ export const config = {
         .filter(Boolean)
     ),
     whatsappMessageParameter: optional("NEXTSMS_WHATSAPP_MESSAGE_PARAMETER", "var1"),
+    whatsappTemplateBody: optional(
+      "NEXTSMS_WHATSAPP_TEMPLATE_BODY",
+      "Habari {{var1}},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini"
+    ),
+    whatsappTemplateButtons: (
+      optional("NEXTSMS_WHATSAPP_TEMPLATE_BUTTONS", "Yes, I will attend,Maybe / Not sure")
+        .split(",")
+        .map((button) => button.trim())
+        .filter(Boolean)
+    ),
+    whatsappTemplateOptions: (() => {
+      const configuredTemplateOptions = optional("NEXTSMS_WHATSAPP_TEMPLATE_OPTIONS", "");
+      if (configuredTemplateOptions) {
+        try {
+          const parsed = JSON.parse(configuredTemplateOptions);
+          if (Array.isArray(parsed)) return parsed;
+        } catch {
+          console.warn("[config] NEXTSMS_WHATSAPP_TEMPLATE_OPTIONS must contain valid JSON");
+        }
+      }
+      const names = (
+        optional("NEXTSMS_WHATSAPP_TEMPLATES", "wedding_invitation,weddinginvitation")
+          .split(",")
+          .map((template) => template.trim())
+          .filter(Boolean)
+      );
+      const body = optional(
+        "NEXTSMS_WHATSAPP_TEMPLATE_BODY",
+        "Habari {{var1}},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini"
+      );
+      const buttons = (
+        optional("NEXTSMS_WHATSAPP_TEMPLATE_BUTTONS", "Yes, I will attend,Maybe / Not sure")
+          .split(",")
+          .map((button) => button.trim())
+          .filter(Boolean)
+      );
+      return names.map((name) => ({ name, body, buttons, headerImage: optional("NEXTSMS_WHATSAPP_HEADER_IMAGE", "true").toLowerCase() === "true" }));
+    })(),
     whatsappHeaderImage: optional("NEXTSMS_WHATSAPP_HEADER_IMAGE", "true").toLowerCase() === "true",
   },
 

@@ -1,12 +1,13 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import useSWR from "swr";
 import {
   Send, MessageSquare, Phone, CheckCircle2, XCircle,
-  Clock, Search, Users, User, Loader2, Wifi, Battery, Signal, CheckCheck, Camera, Mic,
+  Clock, Search, Users, User, Loader2, Download, ChevronLeft, ChevronRight, ShieldCheck,
 } from "lucide-react";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
+import IPhonePreview from "@/components/messages/IPhonePreview";
 
 const fetcher = (url: string) => api.get(url).then((r) => r.data);
 
@@ -54,7 +55,14 @@ export default function MessagesPage() {
   const eventId = selectedEventId || events[0]?.id || "";
 
   const { data: guestsData } = useSWR(eventId ? `/events/${eventId}/messages/guests` : null, fetcher);
-  const { data: historyData, mutate: mutateHistory } = useSWR(eventId ? `/events/${eventId}/messages?pageSize=200` : null, fetcher);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyChannel, setHistoryChannel] = useState("ALL");
+  const [historyStatus, setHistoryStatus] = useState("ALL");
+  const { data: historyData, mutate: mutateHistory } = useSWR(
+    eventId ? `/events/${eventId}/messages?page=${historyPage}&pageSize=50` : null,
+    fetcher
+  );
   const { data: balanceData } = useSWR(eventId ? `/events/${eventId}/messages/balance` : null, fetcher);
   const { data: smsStatusData } = useSWR("/sms/status", fetcher);
 
@@ -77,6 +85,19 @@ export default function MessagesPage() {
     : smsStatus?.whatsappTemplate
       ? [smsStatus.whatsappTemplate]
       : [];
+  const whatsappTemplateOptions: {
+    name: string;
+    body?: string;
+    buttons?: string[];
+    headerImage?: boolean;
+  }[] = smsStatus?.whatsappTemplateOptions?.length
+    ? smsStatus.whatsappTemplateOptions
+    : whatsappTemplates.map((name) => ({
+        name,
+        body: smsStatus?.whatsappTemplateBody,
+        buttons: smsStatus?.whatsappTemplateButtons,
+        headerImage: smsStatus?.whatsappHeaderImage,
+      }));
 
   const [tab, setTab] = useState<"compose" | "history">("compose");
   const [channel, setChannel] = useState<Channel>("SMS");
@@ -86,7 +107,7 @@ export default function MessagesPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   const [sending, setSending] = useState(false);
-  const [analysisVisible, setAnalysisVisible] = useState(false);
+  const [analysisVisible, setAnalysisVisible] = useState(true);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number } | null>(null);
   const [whatsappTestResult, setWhatsappTestResult] = useState<{ message: string } | null>(null);
   const [whatsappTesting, setWhatsappTesting] = useState(false);
@@ -97,8 +118,19 @@ export default function MessagesPage() {
   const [whatsappHeaderImage, setWhatsappHeaderImage] = useState(smsStatus?.whatsappHeaderImage ?? true);
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
+  const [previewGuestId, setPreviewGuestId] = useState("");
+  const [confirmChannel, setConfirmChannel] = useState<Channel | null>(null);
+  const [resendingId, setResendingId] = useState("");
   const activeWhatsappAccount = whatsappAccount || smsStatus?.whatsappAccount || whatsappAccounts[0] || "";
   const activeWhatsappTemplate = whatsappTemplate || smsStatus?.whatsappTemplate || whatsappTemplates[0] || "";
+  const activeWhatsappTemplateOption = whatsappTemplateOptions.find((template) => template.name === activeWhatsappTemplate)
+    || whatsappTemplateOptions[0];
+  const activeWhatsappTemplateBody = activeWhatsappTemplateOption?.body
+    || smsStatus?.whatsappTemplateBody
+    || "Habari {{var1}},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini";
+  const activeWhatsappTemplateButtons = activeWhatsappTemplateOption?.buttons
+    || smsStatus?.whatsappTemplateButtons
+    || ["Yes, I will attend", "Maybe / Not sure"];
   const encodingUnicode = /[^\\x00-\\x7F]/.test(message);
   const charactersPerSms = encodingUnicode ? 70 : 160;
   const smsPages = Math.ceil(message.length / charactersPerSms) || 1;
@@ -154,7 +186,23 @@ export default function MessagesPage() {
     return Array.from(selectedIds).filter((id) => availableGuests.some((guest) => guest.id === id));
   }, [recipientMode, availableGuests, selectedTypes, selectedIds]);
 
-  const previewGuest = availableGuests.find((guest) => resolvedIds.includes(guest.id));
+  const previewRecipients = availableGuests.filter((guest) => resolvedIds.includes(guest.id));
+  const previewGuest = previewRecipients.find((guest) => guest.id === previewGuestId)
+    || previewRecipients[0]
+    || undefined;
+  const previewRecipientIndex = previewGuest
+    ? Math.max(0, previewRecipients.findIndex((guest) => guest.id === previewGuest.id))
+    : 0;
+  const showPreviousRecipient = () => {
+    if (previewRecipients.length < 2) return;
+    const nextIndex = (previewRecipientIndex - 1 + previewRecipients.length) % previewRecipients.length;
+    setPreviewGuestId(previewRecipients[nextIndex].id);
+  };
+  const showNextRecipient = () => {
+    if (previewRecipients.length < 2) return;
+    const nextIndex = (previewRecipientIndex + 1) % previewRecipients.length;
+    setPreviewGuestId(previewRecipients[nextIndex].id);
+  };
   const previewName = previewGuest
     ? `${previewGuest.firstName} ${previewGuest.lastName}`.trim()
     : "{var1}";
@@ -174,6 +222,10 @@ export default function MessagesPage() {
       return whatsappTestResult.message
         .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation);
     }
+    if (activeWhatsappTemplateBody) {
+      return activeWhatsappTemplateBody
+        .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation);
+    }
     if (activeWhatsappTemplate.toLowerCase().includes("wedding")) {
       return `Habari ${whatsappPersonalisation},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini`;
     }
@@ -181,6 +233,15 @@ export default function MessagesPage() {
   })();
   const toggleType = (t: GuestType) => setSelectedTypes((s) => { const n = new Set(s); n.has(t) ? n.delete(t) : n.add(t); return n; });
   const toggleGuest = (id: string) => setSelectedIds((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const filteredHistory = history.filter((message) => {
+    const matchesSearch = !historySearch
+      || `${message.phone} ${message.body} ${message.sender?.name ?? ""}`
+        .toLowerCase()
+        .includes(historySearch.toLowerCase());
+    const matchesChannel = historyChannel === "ALL" || message.channel === historyChannel;
+    const matchesStatus = historyStatus === "ALL" || message.status === historyStatus;
+    return matchesSearch && matchesChannel && matchesStatus;
+  });
 
   const send = async (selectedChannel: Channel = channel) => {
     if (!message.trim() || !eventId) return;
@@ -206,6 +267,63 @@ export default function MessagesPage() {
       setSending(false);
     }
   };
+
+  const requestSend = (selectedChannel: Channel) => {
+    setConfirmChannel(selectedChannel);
+  };
+
+  const resendFailed = async (messageId: string) => {
+    setResendingId(messageId);
+    try {
+      await api.post(`/events/${eventId}/messages/${messageId}/resend`);
+      await mutateHistory();
+    } finally {
+      setResendingId("");
+    }
+  };
+
+  const exportHistory = () => {
+    const filteredHistory = history.filter((message) => {
+      const matchesSearch = !historySearch
+        || `${message.phone} ${message.body} ${message.sender?.name ?? ""}`
+          .toLowerCase()
+          .includes(historySearch.toLowerCase());
+      const matchesChannel = historyChannel === "ALL" || message.channel === historyChannel;
+      const matchesStatus = historyStatus === "ALL" || message.status === historyStatus;
+      return matchesSearch && matchesChannel && matchesStatus;
+    });
+    const rows = [
+      ["Phone", "Channel", "Status", "Body", "Sender", "Created"],
+      ...filteredHistory.map((message) => [
+        message.phone,
+        message.channel,
+        message.status,
+        message.body,
+        message.sender?.name ?? "",
+        new Date(message.createdAt).toISOString(),
+      ]),
+    ];
+    const csv = rows
+      .map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `entron-message-history-${eventId}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  useEffect(() => {
+    const handleKeyboard = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && tab === "compose" && !confirmChannel) {
+        event.preventDefault();
+        void requestSend(channel);
+      }
+    };
+    window.addEventListener("keydown", handleKeyboard);
+    return () => window.removeEventListener("keydown", handleKeyboard);
+  });
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
@@ -276,7 +394,7 @@ export default function MessagesPage() {
                 </div>
               </div>
             )}
-            {(channel === "WHATSAPP" || channel === "BOTH") && analysisVisible && (
+            {(channel === "WHATSAPP" || channel === "BOTH") && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1.5">
                   <label className="text-xs text-slate-400">WhatsApp Account <span className="text-red-400">*</span></label>
@@ -286,8 +404,18 @@ export default function MessagesPage() {
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs text-slate-400">Approved Template <span className="text-red-400">*</span></label>
-                  <select value={activeWhatsappTemplate} onChange={(e) => setWhatsappTemplate(e.target.value)} className="w-full text-sm">
-                    {whatsappTemplates.map((template) => <option key={template} value={template}>{template}</option>)}
+                  <select
+                    value={activeWhatsappTemplate}
+                    onChange={(event) => {
+                      setWhatsappTemplate(event.target.value);
+                      const option = whatsappTemplateOptions.find((template) => template.name === event.target.value);
+                      if (typeof option?.headerImage === "boolean") setWhatsappHeaderImage(option.headerImage);
+                    }}
+                    className="w-full text-sm"
+                  >
+                    {whatsappTemplateOptions.map((template) => (
+                      <option key={template.name} value={template.name}>{template.name}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
@@ -398,8 +526,17 @@ export default function MessagesPage() {
                     />
                   )}
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
-                    {whatsappPersonalisation}
+                    {activeWhatsappTemplateBody.replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation)}
                   </p>
+                  {activeWhatsappTemplateButtons.length > 0 && (
+                    <div className="mt-2 space-y-1.5">
+                      {activeWhatsappTemplateButtons.map((button: string) => (
+                        <div key={button} className="rounded-md border-t border-white/10 py-1.5 text-center text-xs font-medium text-[#53BDEB]">
+                          {button}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="mt-1 flex justify-end text-[10px] text-slate-400">08:25 ✓✓</div>
                 </div>
                 <p className="text-xs text-slate-500">
@@ -449,6 +586,25 @@ export default function MessagesPage() {
             </div>
           )}
 
+          <div className="card grid gap-3 sm:grid-cols-3">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Recipients</p>
+              <p className="mt-1 text-lg font-bold text-slate-100">{resolvedIds.length}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Estimated SMS</p>
+              <p className="mt-1 text-lg font-bold text-blue-400">
+                {(channel === "WHATSAPP" ? 0 : resolvedIds.length * smsPages).toLocaleString()}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Estimated WhatsApp</p>
+              <p className="mt-1 text-lg font-bold text-green-400">
+                {(channel === "SMS" ? 0 : resolvedIds.length).toLocaleString()}
+              </p>
+            </div>
+          </div>
+
           {/* Send button */}
           {(channel === "WHATSAPP" || channel === "BOTH") && (
             <button
@@ -463,7 +619,7 @@ export default function MessagesPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <button
               type="button"
-              onClick={() => void send("SMS")}
+              onClick={() => requestSend("SMS")}
               disabled={sending || !message.trim() || resolvedIds.length === 0}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-blue-500/50 bg-blue-500/10 px-4 py-3 text-sm font-semibold text-blue-400 disabled:opacity-40"
             >
@@ -472,7 +628,7 @@ export default function MessagesPage() {
             </button>
             <button
               type="button"
-              onClick={() => void send("WHATSAPP")}
+              onClick={() => requestSend("WHATSAPP")}
               disabled={sending || !message.trim() || resolvedIds.length === 0}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-green-500/50 bg-green-500/10 px-4 py-3 text-sm font-semibold text-green-400 disabled:opacity-40"
             >
@@ -481,7 +637,7 @@ export default function MessagesPage() {
             </button>
             <button
               type="button"
-              onClick={() => void send("BOTH")}
+              onClick={() => requestSend("BOTH")}
               disabled={sending || !message.trim() || resolvedIds.length === 0}
               className="btn-primary min-h-12"
             >
@@ -491,153 +647,176 @@ export default function MessagesPage() {
           </div>
           </div>
 
-          <aside className="hidden lg:block">
-            <div className="sticky top-20 flex flex-col items-center">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
-                iPhone 18 Pro Max preview
-              </p>
-              <div className="relative h-[640px] w-[300px] rounded-[48px] border-[7px] border-slate-950 bg-slate-950 p-[3px] shadow-2xl">
-                <div className="absolute left-1/2 top-2 z-30 h-6 w-[94px] -translate-x-1/2 rounded-full bg-black" />
-                <div className="h-full overflow-hidden rounded-[38px] bg-white">
-                  {channel === "SMS" ? (
-                    <>
-                      <div className="flex h-12 items-start justify-between border-b border-slate-100 bg-white px-5 pt-3 text-slate-950">
-                        <span className="text-[12px] font-semibold">9:41</span>
-                        <div className="flex items-center gap-1">
-                          <Signal className="h-3 w-3" />
-                          <Wifi className="h-3 w-3" />
-                          <Battery className="h-3 w-3" />
-                        </div>
-                      </div>
-                      <div className="border-b border-slate-200 px-3 pb-3 pt-1 text-center">
-                        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-700">
-                          {(activeSenderId?.[0] ?? "E").toUpperCase()}
-                        </div>
-                        <p className="mt-1 text-sm font-bold text-slate-950">{activeSenderId || "Entroncards"}</p>
-                        <p className="text-[9px] text-slate-400">Text Message</p>
-                      </div>
-                      <div className="flex h-[450px] flex-col overflow-y-auto bg-white px-3 py-4">
-                        <p className="mb-3 text-center text-[9px] text-slate-400">Today 9:41 AM</p>
-                        <div className="ml-auto max-w-[84%] rounded-[18px] rounded-tr-sm bg-[#0a84ff] px-3 py-2 text-[13px] leading-5 text-white">
-                          <p className="whitespace-pre-wrap break-words">
-                            {message.trim()
-                              ? whatsappPersonalisation
-                              : "Your SMS message preview appears here."}
-                          </p>
-                        </div>
-                        <p className="mt-1 text-right text-[9px] text-slate-400">Delivered</p>
-                      </div>
-                      <div className="flex h-[58px] items-center gap-2 border-t border-slate-200 px-3 pb-1">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-400">＋</div>
-                        <div className="h-9 min-w-0 flex-1 rounded-full border border-slate-300 px-3 py-2 text-[11px] text-slate-400">Text Message</div>
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
-                          <CheckCheck className="h-3.5 w-3.5" />
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex h-12 items-start justify-between px-5 pt-3 text-white" style={{ backgroundColor: "#101b20" }}>
-                        <span className="text-[12px] font-semibold">22:19</span>
-                        <div className="flex items-center gap-1">
-                          <Signal className="h-3 w-3" />
-                          <Wifi className="h-3 w-3" />
-                          <Battery className="h-3 w-3" />
-                        </div>
-                      </div>
-                      <div className="flex h-[62px] items-center border-b border-slate-700/60 bg-[#202c33] px-2 text-white">
-                        <div className="mr-1 flex h-8 w-6 items-center justify-center text-[24px] text-[#53bdeb]">‹</div>
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00a884] text-xs font-bold text-white">
-                          {(activeWhatsappAccount?.trim()?.[0] ?? "E").toUpperCase()}
-                        </div>
-                        <div className="ml-2 min-w-0 flex-1">
-                          <p className="truncate text-[12px] font-bold">{activeWhatsappAccount || "Entron cards"}</p>
-                          <p className="text-[9px] text-slate-300">{previewGuest?.uniqueCode ? `Unique ID: ${previewGuest.uniqueCode}` : "Unique ID: —"}</p>
-                        </div>
-                        <div className="flex items-center gap-3 pr-1 text-[#53bdeb]">
-                          <span className="flex h-5 w-5 items-center justify-center text-[12px]">▣</span>
-                          <span className="flex h-5 w-5 items-center justify-center text-[13px]">☎</span>
-                        </div>
-                      </div>
-                      <div
-                        className="h-[450px] overflow-y-auto px-3 py-4"
-                        style={{
-                          backgroundColor: "#0b141a",
-                          backgroundImage: "radial-gradient(circle at 18px 18px, rgba(255,255,255,.035) 1px, transparent 1px)",
-                          backgroundSize: "28px 28px",
-                        }}
-                      >
-                        <div className="mb-3 flex justify-center">
-                          <span className="rounded-md bg-[#202c33] px-2 py-1 text-[9px] text-slate-300 shadow-sm">Today</span>
-                        </div>
-                        {whatsappHeaderImage && previewGuest?.cardUrl && (
-                          <img
-                            src={previewGuest.cardUrl}
-                            alt="WhatsApp template image"
-                            className="mb-2 max-h-40 w-full rounded-lg object-cover"
-                          />
-                        )}
-                        <div className="ml-auto max-w-[88%] rounded-lg rounded-tr-sm bg-[#005c4b] px-3 py-2 text-[12px] leading-5 text-white shadow-sm">
-                          <p className="whitespace-pre-wrap break-words">
-                            {message.trim() ? whatsappTemplatePreview : "Your WhatsApp template preview appears here."}
-                          </p>
-                          <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-slate-300">
-                            <span>22:19</span>
-                            <CheckCheck className="h-3 w-3 text-[#53bdeb]" />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex h-[58px] items-center gap-2 bg-[#202c33] px-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[24px] text-[#8696a0]">＋</div>
-                        <div className="h-9 min-w-0 flex-1 rounded-full bg-[#2a3942] px-3 py-2 text-[11px] text-slate-300">Message</div>
-                        <Camera className="h-5 w-5 shrink-0 text-[#8696a0]" />
-                        <Mic className="h-5 w-5 shrink-0 text-[#8696a0]" />
-                      </div>
-                    </>
-                  )}
-                </div>
+          <IPhonePreview
+            channel={channel}
+            senderId={activeSenderId || "Entroncards"}
+            whatsappAccount={activeWhatsappAccount || "Entron cards"}
+            recipientName={previewGuest ? `${previewGuest.firstName} ${previewGuest.lastName}`.trim() : "Recipient"}
+            phone={previewGuest?.phone ?? ""}
+            uniqueCode={previewGuest?.uniqueCode}
+            message={message}
+            personalizedMessage={whatsappPersonalisation}
+            templatePreview={whatsappTemplatePreview}
+            cardUrl={previewGuest?.cardUrl}
+            showHeaderImage={whatsappHeaderImage}
+            templateButtons={activeWhatsappTemplateButtons}
+            recipientIndex={previewRecipientIndex}
+            recipientCount={previewRecipients.length}
+            onPreviousRecipient={showPreviousRecipient}
+            onNextRecipient={showNextRecipient}
+          />
+        </div>
+      )}
+
+      {confirmChannel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-entron-dark-border bg-entron-dark-card p-5 shadow-2xl">
+            <div className="mb-4 flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-entron-blue" />
+              <div>
+                <h3 className="text-base font-semibold text-slate-100">Confirm message delivery</h3>
+                <p className="mt-1 text-sm text-slate-400">
+                  Send {confirmChannel === "BOTH" ? "SMS and WhatsApp" : confirmChannel} to {resolvedIds.length} recipient{resolvedIds.length === 1 ? "" : "s"}?
+                </p>
               </div>
-              <p className="py-2 text-center text-[10px] font-medium text-slate-500">
-                iPhone 18 Pro Max · Live preview
-              </p>
             </div>
-          </aside>
+            {scheduleDate && scheduleTime && (
+              <p className="mb-4 rounded-lg border border-entron-dark-border bg-slate-900/50 px-3 py-2 text-xs text-slate-300">
+                Scheduled for {scheduleDate} at {scheduleTime} EAT
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setConfirmChannel(null)} className="btn-secondary">Cancel</button>
+              <button
+                type="button"
+                disabled={sending}
+                onClick={async () => {
+                  const selectedChannel = confirmChannel;
+                  setConfirmChannel(null);
+                  await send(selectedChannel);
+                }}
+                className="btn-primary"
+              >
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                Confirm & Send
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {/* ── HISTORY ── */}
       {tab === "history" && (
-        <div className="card space-y-3">
-          <h2 className="font-semibold text-slate-200">History ({history.length})</h2>
-          {history.length === 0 ? (
-            <div className="text-center py-10 text-slate-500">
-              <MessageSquare className="w-8 h-8 mx-auto mb-2" />
-              <p className="text-sm">No messages yet</p>
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-4">
+            {[
+              ["Total", historyData?.total ?? history.length, "text-slate-100"],
+              ["Sent", history.filter((item) => item.status === "SENT").length, "text-green-400"],
+              ["Failed", history.filter((item) => item.status === "FAILED").length, "text-red-400"],
+              ["Pending", history.filter((item) => item.status === "PENDING").length, "text-yellow-400"],
+            ].map(([label, count, color]) => (
+              <div key={String(label)} className="card">
+                <p className="text-xs text-slate-500">{label}</p>
+                <p className={`mt-1 text-2xl font-bold ${color}`}>{Number(count).toLocaleString()}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="card space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-semibold text-slate-200">Message History</h2>
+              <button type="button" onClick={exportHistory} className="btn-secondary inline-flex items-center gap-2 text-xs">
+                <Download className="h-4 w-4" /> Export CSV
+              </button>
             </div>
-          ) : (
-            <div className="space-y-2 max-h-[32rem] overflow-y-auto">
-              {history.map((msg) => (
-                <div key={msg.id} className="flex items-start gap-3 p-3 rounded-xl bg-slate-800/60 border border-entron-dark-border">
-                  <div className="mt-0.5 shrink-0">{MSG_STATUS_ICON[msg.status] ?? <Clock className="w-4 h-4 text-slate-400" />}</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="text-xs text-slate-400 font-mono">{msg.phone}</span>
-                      <span className={`badge text-xs ${msg.channel === "WHATSAPP" ? "badge-green" : "badge-blue"}`}>
-                        {msg.channel === "WHATSAPP" ? "WhatsApp" : "SMS"}
-                      </span>
-                      <span className={`badge text-xs ${msg.status === "SENT" ? "badge-green" : msg.status === "FAILED" ? "badge-red" : "badge-yellow"}`}>
-                        {msg.status === "SENT" ? "Sent" : msg.status === "FAILED" ? "Failed" : "Pending"}
-                      </span>
+            <div className="grid gap-2 md:grid-cols-[minmax(180px,1fr)_150px_150px]">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Search phone, sender or message" className="w-full pl-9 text-sm" />
+              </div>
+              <select value={historyChannel} onChange={(event) => setHistoryChannel(event.target.value)} className="text-sm">
+                <option value="ALL">All channels</option>
+                <option value="SMS">SMS</option>
+                <option value="WHATSAPP">WhatsApp</option>
+              </select>
+              <select value={historyStatus} onChange={(event) => setHistoryStatus(event.target.value)} className="text-sm">
+                <option value="ALL">All statuses</option>
+                <option value="SENT">Sent</option>
+                <option value="FAILED">Failed</option>
+                <option value="PENDING">Pending</option>
+              </select>
+            </div>
+
+            {filteredHistory.length === 0 ? (
+              <div className="py-10 text-center text-slate-500">
+                <MessageSquare className="mx-auto mb-2 h-8 w-8" />
+                <p className="text-sm">No matching messages</p>
+              </div>
+            ) : (
+              <div className="max-h-[32rem] space-y-2 overflow-y-auto">
+                {filteredHistory.map((msg) => (
+                  <div key={msg.id} className="flex items-start gap-3 rounded-xl border border-entron-dark-border bg-slate-800/60 p-3">
+                    <div className="mt-0.5 shrink-0">{MSG_STATUS_ICON[msg.status] ?? <Clock className="h-4 w-4 text-slate-400" />}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-slate-400">{msg.phone}</span>
+                        <span className={`badge text-xs ${msg.channel === "WHATSAPP" ? "badge-green" : "badge-blue"}`}>
+                          {msg.channel === "WHATSAPP" ? "WhatsApp" : "SMS"}
+                        </span>
+                        <span className={`badge text-xs ${msg.status === "SENT" ? "badge-green" : msg.status === "FAILED" ? "badge-red" : "badge-yellow"}`}>
+                          {msg.status === "SENT" ? "Sent" : msg.status === "FAILED" ? "Failed" : "Pending"}
+                        </span>
+                      </div>
+                      <p className="line-clamp-2 text-sm text-slate-300">{msg.body}</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {msg.sender?.name} · {new Date(msg.createdAt).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}
+                      </p>
                     </div>
-                    <p className="text-sm text-slate-300 line-clamp-2">{msg.body}</p>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {msg.sender?.name} · {new Date(msg.createdAt).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}
-                    </p>
+                    <div className="flex shrink-0 flex-col gap-2">
+                      {msg.status === "FAILED" && msg.channel === "SMS" && (
+                        <button
+                          type="button"
+                          disabled={resendingId === msg.id}
+                          onClick={() => void resendFailed(msg.id)}
+                          className="rounded-lg border border-yellow-700/50 px-2 py-1 text-[11px] font-medium text-yellow-400 disabled:opacity-40"
+                        >
+                          {resendingId === msg.id ? "Retrying..." : "Resend"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const guest = availableGuests.find((item) => item.phone?.replace(/\D/g, "") === msg.phone.replace(/\D/g, ""));
+                          if (!guest) return;
+                          setRecipientMode("select");
+                          setSelectedIds(new Set([guest.id]));
+                          setPreviewGuestId(guest.id);
+                          setTab("compose");
+                        }}
+                        className="rounded-lg border border-entron-dark-border px-2 py-1 text-[11px] text-slate-400"
+                      >
+                        View recipient
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between border-t border-entron-dark-border pt-3">
+              <p className="text-xs text-slate-500">
+                Page {historyData?.page ?? historyPage} of {historyData?.totalPages ?? 1}
+              </p>
+              <div className="flex gap-2">
+                <button type="button" disabled={historyPage === 1} onClick={() => setHistoryPage((page) => Math.max(1, page - 1))} className="btn-secondary inline-flex items-center gap-1 text-xs disabled:opacity-40">
+                  <ChevronLeft className="h-4 w-4" /> Previous
+                </button>
+                <button type="button" disabled={historyPage >= (historyData?.totalPages ?? 1)} onClick={() => setHistoryPage((page) => page + 1)} className="btn-secondary inline-flex items-center gap-1 text-xs disabled:opacity-40">
+                  Next <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-          )}
+          </div>
         </div>
       )}
     </div>

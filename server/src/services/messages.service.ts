@@ -244,6 +244,51 @@ export async function listMessages(eventId: string, page = 1, pageSize = 50) {
   return { data, total, page, pageSize, totalPages: Math.ceil(total / pageSize) };
 }
 
+export async function resendMessage(eventId: string, messageId: string, sentBy: string) {
+  const message = await prisma.outboundMessage.findUnique({
+    where: { id: messageId },
+  });
+  if (!message) throw new Error("Message not found");
+
+  const guest = await prisma.guest.findFirst({
+    where: {
+      eventId,
+      phone: message.phone,
+    },
+  });
+  if (!guest?.phone) throw new Error("Recipient phone number is unavailable");
+
+  const personalizeMessage = personalize(message.body, {
+    firstName: guest.firstName,
+    lastName: guest.lastName,
+    phone: guest.phone,
+    guestType: guest.guestType,
+    uniqueCode: guest.uniqueCode,
+    isCheckedIn: guest.isCheckedIn,
+  });
+
+  if (message.channel === "SMS") {
+    const result = await nextSmsBulk(
+      [{ to: guest.phone, text: personalizeMessage }],
+      `entron_retry_${Date.now()}`
+    );
+    const succeeded = result.results[0]?.status === "SENT";
+    await prisma.outboundMessage.create({
+      data: {
+        sentBy,
+        phone: guest.phone,
+        body: personalizeMessage,
+        channel: "SMS",
+        externalId: result.results[0]?.messageId ?? null,
+        status: succeeded ? "SENT" : "FAILED",
+      },
+    });
+    return { sent: succeeded ? 1 : 0, failed: succeeded ? 0 : 1 };
+  }
+
+  throw new Error("WhatsApp resend requires the original template and account");
+}
+
 export async function getEventGuests(eventId: string) {
   const guests = await prisma.guest.findMany({
     where: { eventId },

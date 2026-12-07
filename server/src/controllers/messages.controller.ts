@@ -49,3 +49,12 @@ export async function getSMSBalance(_req: Request, res: Response) {
   const data = await svc.getSMSBalance();
   res.json({ success: true, data });
 }
+
+export async function resendMessage(req: Request, res: Response) {
+  const data = await svc.resendMessage(
+    req.params.eventId,
+    req.params.messageId,
+    req.user!.sub
+  );
+  res.json({ success: true, data });
+}

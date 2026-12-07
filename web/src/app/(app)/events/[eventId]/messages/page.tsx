@@ -62,7 +62,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   const [sending, setSending] = useState(false);
-  const [analysisVisible, setAnalysisVisible] = useState(false);
+  const [analysisVisible, setAnalysisVisible] = useState(true);
   const [whatsappTestResult, setWhatsappTestResult] = useState<{ message: string } | null>(null);
   const [whatsappTesting, setWhatsappTesting] = useState(false);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number; details: { name: string; phone: string; status: string; channel: string }[] } | null>(null);
@@ -84,6 +84,19 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
     : smsStatus?.whatsappTemplate
       ? [smsStatus.whatsappTemplate]
       : [];
+  const whatsappTemplateOptions: {
+    name: string;
+    body?: string;
+    buttons?: string[];
+    headerImage?: boolean;
+  }[] = smsStatus?.whatsappTemplateOptions?.length
+    ? smsStatus.whatsappTemplateOptions
+    : whatsappTemplates.map((name) => ({
+        name,
+        body: smsStatus?.whatsappTemplateBody,
+        buttons: smsStatus?.whatsappTemplateButtons,
+        headerImage: smsStatus?.whatsappHeaderImage,
+      }));
   const [whatsappAccount, setWhatsappAccount] = useState("");
   const [whatsappTemplate, setWhatsappTemplate] = useState("");
   const [whatsappHeaderImage, setWhatsappHeaderImage] = useState(smsStatus?.whatsappHeaderImage ?? true);
@@ -91,6 +104,14 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const [scheduleTime, setScheduleTime] = useState("");
   const activeWhatsappAccount = whatsappAccount || smsStatus?.whatsappAccount || whatsappAccounts[0] || "";
   const activeWhatsappTemplate = whatsappTemplate || smsStatus?.whatsappTemplate || whatsappTemplates[0] || "";
+  const activeWhatsappTemplateOption = whatsappTemplateOptions.find((template) => template.name === activeWhatsappTemplate)
+    || whatsappTemplateOptions[0];
+  const activeWhatsappTemplateBody = activeWhatsappTemplateOption?.body
+    || smsStatus?.whatsappTemplateBody
+    || "Habari {{var1}},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini";
+  const activeWhatsappTemplateButtons = activeWhatsappTemplateOption?.buttons
+    || smsStatus?.whatsappTemplateButtons
+    || ["Yes, I will attend", "Maybe / Not sure"];
 
   const availableGuests = useMemo(() => {
     const seenPhones = new Set<string>();
@@ -303,8 +324,18 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs text-slate-400">Approved Template <span className="text-red-400">*</span></label>
-                  <select value={activeWhatsappTemplate} onChange={(e) => setWhatsappTemplate(e.target.value)} className="w-full text-sm">
-                    {whatsappTemplates.map((template) => <option key={template} value={template}>{template}</option>)}
+                  <select
+                    value={activeWhatsappTemplate}
+                    onChange={(event) => {
+                      setWhatsappTemplate(event.target.value);
+                      const option = whatsappTemplateOptions.find((template) => template.name === event.target.value);
+                      if (typeof option?.headerImage === "boolean") setWhatsappHeaderImage(option.headerImage);
+                    }}
+                    className="w-full text-sm"
+                  >
+                    {whatsappTemplateOptions.map((template) => (
+                      <option key={template.name} value={template.name}>{template.name}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
@@ -441,7 +472,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                 )}
               </div>
             </div>
-            {(channel === "WHATSAPP" || channel === "BOTH") && analysisVisible && (
+            {(channel === "WHATSAPP" || channel === "BOTH") && (
               <div className="rounded-xl border border-green-700/40 bg-[#071611] p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-medium text-green-400">WhatsApp recipient preview</p>
@@ -460,8 +491,16 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                     />
                   )}
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
-                    {whatsappPersonalisation}
+                    {activeWhatsappTemplateBody
+                      .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation)}
                   </p>
+                  <div className="mt-2 space-y-1.5">
+                    {activeWhatsappTemplateButtons.map((button: string) => (
+                      <div key={button} className="rounded-md border-t border-white/10 py-1.5 text-center text-xs font-medium text-[#53BDEB]">
+                        {button}
+                      </div>
+                    ))}
+                  </div>
                   <div className="mt-1 flex justify-end text-[10px] text-slate-400">08:25 ✓✓</div>
                 </div>
                 <p className="text-xs text-slate-500">
