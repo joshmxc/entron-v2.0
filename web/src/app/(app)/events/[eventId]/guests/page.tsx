@@ -69,7 +69,7 @@ export default function GuestsPage({ params }: { params: Promise<{ eventId: stri
   };
 
   const copyPublicGuestListLink = async () => {
-    const token = eventData?.data?.publicLookupToken as string | undefined;
+    const token = eventData?.data?.publicGuestListToken as string | undefined;
     if (!token) {
       setActionError("Public guest list link is not available yet.");
       return;

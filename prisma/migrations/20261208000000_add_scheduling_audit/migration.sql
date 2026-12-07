@@ -52,3 +52,17 @@ CREATE INDEX IF NOT EXISTS "scheduled_messages_status_scheduled_at_idx"
   ON "scheduled_messages"("status", "scheduled_at");
 CREATE INDEX IF NOT EXISTS "scheduled_messages_event_id_idx"
   ON "scheduled_messages"("event_id");
+
+ALTER TABLE "refresh_tokens"
+  ADD COLUMN IF NOT EXISTS "revoked_at" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "replaced_by_token" TEXT;
+
+ALTER TABLE "events"
+  ADD COLUMN IF NOT EXISTS "public_guest_list_token" TEXT;
+
+UPDATE "events"
+SET "public_guest_list_token" = replace(gen_random_uuid()::text, '-', '')
+WHERE "public_guest_list_token" IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS "events_public_guest_list_token_key"
+  ON "events"("public_guest_list_token");

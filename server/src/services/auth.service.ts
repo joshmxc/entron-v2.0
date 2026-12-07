@@ -77,20 +77,47 @@ export async function refresh(token: string) {
   if (!stored || stored.expiresAt < new Date()) {
     throw { status: 401, message: "Refresh token expired" };
   }
+  if (stored.revokedAt) {
+    await prisma.refreshToken.updateMany({
+      where: { userId: stored.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    throw { status: 401, message: "Refresh token reuse detected" };
+  }
 
   const user = await prisma.user.findUnique({ where: { id: payload.sub } });
   if (!user || !user.isActive) throw { status: 401, message: "User not found" };
 
   const accessToken = signAccessToken({ sub: user.id, role: user.role, name: user.name });
+  const refreshToken = signRefreshToken({ sub: user.id });
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + REFRESH_DAYS);
   const assignments = await prisma.staffEventAssignment.findMany({
     where: { userId: user.id },
     select: { eventId: true },
   });
-  return { accessToken, eventIds: assignments.map((assignment) => assignment.eventId) };
+  await prisma.$transaction(async (tx) => {
+    await tx.refreshToken.update({
+      where: { id: stored.id },
+      data: { revokedAt: new Date(), replacedByToken: refreshToken },
+    });
+    await tx.refreshToken.create({
+      data: {
+        id: uuidv4(),
+        userId: user.id,
+        token: refreshToken,
+        expiresAt,
+      },
+    });
+  });
+  return { accessToken, refreshToken, eventIds: assignments.map((assignment) => assignment.eventId) };
 }
 
 export async function logout(token: string) {
-  await prisma.refreshToken.deleteMany({ where: { token } });
+  await prisma.refreshToken.updateMany({
+    where: { token },
+    data: { revokedAt: new Date() },
+  });
 }
 
 export async function createUser(data: {

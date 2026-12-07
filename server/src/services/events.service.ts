@@ -45,6 +45,7 @@ export async function createEvent(data: {
     data: {
       name: data.name,
       publicLookupToken: randomUUID().replace(/-/g, ""),
+      publicGuestListToken: randomUUID().replace(/-/g, ""),
       nameSwahili: data.nameSwahili,
       description: data.description,
       venue: data.venue,

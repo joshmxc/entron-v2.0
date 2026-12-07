@@ -8,6 +8,15 @@ import { useAuth } from "@/hooks/useAuth";
 
 const fetcher = (url: string) => api.get(url).then((response) => response.data);
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 type InvoiceItem = {
   name: string;
   description?: string;
@@ -250,21 +259,21 @@ export default function InvoicesPage() {
 
   const printInvoice = (invoice: Invoice) => {
     const rowHtml = invoice.items.map((item) => `
-      <tr><td>${item.name}</td><td>${item.quantity}</td><td>${money(item.unitPrice, invoice.currency)}</td><td>${money(item.lineTotal, invoice.currency)}</td></tr>
+      <tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.quantity)}</td><td>${escapeHtml(money(item.unitPrice, invoice.currency))}</td><td>${escapeHtml(money(item.lineTotal, invoice.currency))}</td></tr>
     `).join("");
     const popup = window.open("", "_blank", "width=900,height=1000");
     if (!popup) {
       setToast("Allow pop-ups to print the invoice.");
       return;
     }
-    popup.document.write(`<!doctype html><html><head><title>${invoice.invoiceNumber}</title><style>
+    popup.document.write(`<!doctype html><html><head><title>${escapeHtml(invoice.invoiceNumber)}</title><style>
       body{font-family:Arial,sans-serif;margin:40px;color:#1e293b}h1{color:#51458F}table{width:100%;border-collapse:collapse;margin-top:24px}
       th,td{border-bottom:1px solid #ddd;padding:10px;text-align:left}th:last-child,td:last-child{text-align:right}.totals{margin-left:auto;width:320px;margin-top:24px}
       @media print{@page{size:A4;margin:12mm}}
-    </style></head><body><h1>Entron Cards — INVOICE</h1><p>${invoice.invoiceNumber}</p><p><strong>${invoice.clientName}</strong><br/>${invoice.clientPhone || ""}</p>
+    </style></head><body><h1>Entron Cards — INVOICE</h1><p>${escapeHtml(invoice.invoiceNumber)}</p><p><strong>${escapeHtml(invoice.clientName)}</strong><br/>${escapeHtml(invoice.clientPhone || "")}</p>
     <table><thead><tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead><tbody>${rowHtml}</tbody></table>
-    <table class="totals"><tr><td>Subtotal</td><td>${money(invoice.subtotal, invoice.currency)}</td></tr><tr><td>Tax</td><td>${money(invoice.taxTotal, invoice.currency)}</td></tr><tr><td>Discount</td><td>${money(invoice.discountTotal, invoice.currency)}</td></tr><tr><td><strong>Total</strong></td><td><strong>${money(invoice.total, invoice.currency)}</strong></td></tr><tr><td>Paid</td><td>${money(invoice.amountPaid, invoice.currency)}</td></tr></table>
-    ${invoice.notes ? `<p><strong>Notes:</strong> ${invoice.notes}</p>` : ""}</body></html>`);
+    <table class="totals"><tr><td>Subtotal</td><td>${escapeHtml(money(invoice.subtotal, invoice.currency))}</td></tr><tr><td>Tax</td><td>${escapeHtml(money(invoice.taxTotal, invoice.currency))}</td></tr><tr><td>Discount</td><td>${escapeHtml(money(invoice.discountTotal, invoice.currency))}</td></tr><tr><td><strong>Total</strong></td><td><strong>${escapeHtml(money(invoice.total, invoice.currency))}</strong></td></tr><tr><td>Paid</td><td>${escapeHtml(money(invoice.amountPaid, invoice.currency))}</td></tr></table>
+    ${invoice.notes ? `<p><strong>Notes:</strong> ${escapeHtml(invoice.notes)}</p>` : ""}</body></html>`);
     popup.document.close();
     popup.focus();
     setTimeout(() => popup.print(), 400);
@@ -273,10 +282,10 @@ export default function InvoicesPage() {
   const downloadInvoiceImage = async (invoice: Invoice, format: "png" | "jpeg") => {
     const rowHtml = invoice.items.map((item) => `
       <tr>
-        <td>${item.name}</td>
-        <td style="text-align:right">${item.quantity}</td>
-        <td style="text-align:right">${money(item.unitPrice, invoice.currency)}</td>
-        <td style="text-align:right">${money(item.lineTotal, invoice.currency)}</td>
+        <td>${escapeHtml(item.name)}</td>
+        <td style="text-align:right">${escapeHtml(item.quantity)}</td>
+        <td style="text-align:right">${escapeHtml(money(item.unitPrice, invoice.currency))}</td>
+        <td style="text-align:right">${escapeHtml(money(item.lineTotal, invoice.currency))}</td>
       </tr>
     `).join("");
 
@@ -292,7 +301,7 @@ export default function InvoicesPage() {
         </div>
         <div style="text-align:right">
           <div style="font-size:36px;line-height:36px;font-weight:900;color:#51458F">INVOICE</div>
-          <div style="font-size:16px;font-weight:700;color:#1e293b;margin-top:8px">${date(invoice.issueDate)}</div>
+          <div style="font-size:16px;font-weight:700;color:#1e293b;margin-top:8px">${escapeHtml(date(invoice.issueDate))}</div>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:32px;font-size:12px">
@@ -302,9 +311,9 @@ export default function InvoicesPage() {
         </div>
         <div style="text-align:left;width:260px">
           <div style="font-weight:700;color:#1e293b">To:</div>
-          <div style="margin-top:6px;font-weight:700">${invoice.clientName}</div>
-          ${invoice.clientAddress ? `<div style="color:#334155">${invoice.clientAddress}</div>` : ""}
-          ${invoice.clientPhone ? `<div style="color:#334155">${invoice.clientPhone}</div>` : ""}
+          <div style="margin-top:6px;font-weight:700">${escapeHtml(invoice.clientName)}</div>
+          ${invoice.clientAddress ? `<div style="color:#334155">${escapeHtml(invoice.clientAddress)}</div>` : ""}
+          ${invoice.clientPhone ? `<div style="color:#334155">${escapeHtml(invoice.clientPhone)}</div>` : ""}
         </div>
       </div>
       <table style="width:100%;border-collapse:collapse;margin-top:28px;font-size:12px">
@@ -312,20 +321,20 @@ export default function InvoicesPage() {
         <tbody>${rowHtml}</tbody>
       </table>
       <div style="margin-left:auto;margin-top:22px;width:310px;font-size:13px">
-        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">SUBTOTAL :</span><strong>${money(invoice.subtotal, invoice.currency)}</strong></div>
-        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">Tax VAT 18% :</span><strong>${money(invoice.taxTotal, invoice.currency)}</strong></div>
-        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">DISCOUNT % :</span><strong>${money(invoice.discountTotal, invoice.currency)}</strong></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;background:#51458F;color:#fff;padding:10px 12px;font-size:16px"><span>TOTAL DUE :</span><strong>${money(invoice.total, invoice.currency)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">SUBTOTAL :</span><strong>${escapeHtml(money(invoice.subtotal, invoice.currency))}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">Tax VAT 18% :</span><strong>${escapeHtml(money(invoice.taxTotal, invoice.currency))}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd5e1"><span style="font-weight:700">DISCOUNT % :</span><strong>${escapeHtml(money(invoice.discountTotal, invoice.currency))}</strong></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;background:#51458F;color:#fff;padding:10px 12px;font-size:16px"><span>TOTAL DUE :</span><strong>${escapeHtml(money(invoice.total, invoice.currency))}</strong></div>
       </div>
-      ${invoice.notes ? `<div style="margin-top:18px;border-radius:4px;background:#f8fafc;padding:12px;font-size:12px;color:#475569"><strong>Notes:</strong> ${invoice.notes}</div>` : ""}
+      ${invoice.notes ? `<div style="margin-top:18px;border-radius:4px;background:#f8fafc;padding:12px;font-size:12px;color:#475569"><strong>Notes:</strong> ${escapeHtml(invoice.notes)}</div>` : ""}
       <div style="margin-top:70px;text-align:center">
         <div style="font-size:16px;font-weight:800;color:#1e293b">Thank you for your Business</div>
         <div style="height:2px;background:#51458F;margin-top:32px"></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:26px;font-size:10px">
         <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Contact Us</div><div>Entrontz@gmail.com</div><div>+255 620 299 264</div></div>
-        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Payment Info:</div><div>Account: Entron</div><div>Method: ${invoice.paymentTerms || "Net 14"}</div></div>
-        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Terms & Conditions/Note:</div><div>${invoice.notes || "Payment is due according to the agreed terms."}</div></div>
+        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Payment Info:</div><div>Account: Entron</div><div>Method: ${escapeHtml(invoice.paymentTerms || "Net 14")}</div></div>
+        <div><div style="font-size:13px;font-weight:800;margin-bottom:8px">Terms &amp; Conditions/Note:</div><div>${escapeHtml(invoice.notes || "Payment is due according to the agreed terms.")}</div></div>
       </div>
     `;
     document.body.appendChild(container);

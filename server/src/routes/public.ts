@@ -76,7 +76,7 @@ router.get("/guest-list/:eventId/:token", async (req, res) => {
   const event = await prisma.event.findFirst({
     where: {
       id: req.params.eventId,
-      publicLookupToken: req.params.token,
+      publicGuestListToken: req.params.token,
       isActive: true,
     },
     select: { id: true, name: true, nameSwahili: true },

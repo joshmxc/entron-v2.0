@@ -128,6 +128,7 @@ model StaffEventAssignment {
 model Event {
   id           String    @id @default(uuid())
   publicLookupToken String? @unique @map("public_lookup_token")
+  publicGuestListToken String? @unique @map("public_guest_list_token")
   name         String
   nameSwahili  String?   @map("name_swahili")
   description  String?
@@ -313,6 +314,8 @@ model RefreshToken {
   userId    String   @map("user_id")
   token     String   @unique
   expiresAt DateTime @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  replacedByToken String? @map("replaced_by_token")
   createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
