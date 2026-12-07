@@ -214,7 +214,9 @@ export async function sendBulkMessages(opts: {
                 tarehe: event?.startDate
                   ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
                   : date || "",
-                mda: time || "",
+              mda: event?.startDate
+                ? event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+                : time || "",
               }
             : undefined
         );

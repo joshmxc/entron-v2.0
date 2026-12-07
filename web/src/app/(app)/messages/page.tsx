@@ -133,6 +133,12 @@ export default function MessagesPage() {
     || smsStatus?.whatsappTemplateButtons
     || ["Yes, I will attend", "Maybe / Not sure"];
   const selectedEvent = events.find((item) => item.id === eventId);
+  const eventDateLabel = selectedEvent?.startDate
+    ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
+    : "Event date";
+  const eventTimeLabel = selectedEvent?.startDate
+    ? new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+    : "Event time";
   const encodingUnicode = /[^\\x00-\\x7F]/.test(message);
   const charactersPerSms = encodingUnicode ? 70 : 160;
   const smsPages = Math.ceil(message.length / charactersPerSms) || 1;
@@ -228,7 +234,7 @@ export default function MessagesPage() {
           .replace(/\{tarehe\}/gi, selectedEvent?.startDate
             ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
             : scheduleDate || "Event date")
-          .replace(/\{mda\}/gi, scheduleTime || "Event time");
+          .replace(/\{mda\}/gi, eventTimeLabel);
       }
       return "Your WhatsApp template preview appears here.";
     }
@@ -244,7 +250,7 @@ export default function MessagesPage() {
         .replace(/\{tarehe\}/gi, selectedEvent?.startDate
           ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
           : scheduleDate || "Event date")
-        .replace(/\{mda\}/gi, scheduleTime || "Event time");
+        .replace(/\{mda\}/gi, eventTimeLabel);
     }
     if (activeWhatsappTemplate.toLowerCase().includes("wedding")) {
       return `Habari ${whatsappPersonalisation},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini`;
@@ -541,6 +547,37 @@ export default function MessagesPage() {
               placeholder={channel === "WHATSAPP" || channel === "BOTH"
                 ? "Enter the value for {var1}, for example {{name}}"
                 : "Write your message...\n\nUse {{name}} for guest name"} />
+            {activeWhatsappTemplate === "Mwaliko i" && (
+              <div className="grid gap-2 rounded-xl border border-green-700/40 bg-[#071611] p-3 sm:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={() => setMessage((value) => value + "{tukio}")}
+                  className="rounded-lg border border-green-700/40 px-3 py-2 text-left"
+                >
+                  <span className="block text-[10px] uppercase tracking-wide text-slate-500">Event Name</span>
+                  <span className="mt-1 block truncate text-sm font-medium text-green-300">{selectedEvent?.name || "Event"}</span>
+                  <span className="mt-1 block font-mono text-[10px] text-slate-500">{`{tukio}`}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMessage((value) => value + "{tarehe}")}
+                  className="rounded-lg border border-green-700/40 px-3 py-2 text-left"
+                >
+                  <span className="block text-[10px] uppercase tracking-wide text-slate-500">Date of Event</span>
+                  <span className="mt-1 block text-sm font-medium text-green-300">{eventDateLabel}</span>
+                  <span className="mt-1 block font-mono text-[10px] text-slate-500">{`{tarehe}`}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMessage((value) => value + "{mda}")}
+                  className="rounded-lg border border-green-700/40 px-3 py-2 text-left"
+                >
+                  <span className="block text-[10px] uppercase tracking-wide text-slate-500">Time of Event</span>
+                  <span className="mt-1 block text-sm font-medium text-green-300">{eventTimeLabel}</span>
+                  <span className="mt-1 block font-mono text-[10px] text-slate-500">{`{mda}`}</span>
+                </button>
+              </div>
+            )}
             {(channel === "WHATSAPP" || channel === "BOTH") && (
               <div className="rounded-xl border border-green-700/40 bg-[#071611] p-4 space-y-3">
                 <div className="flex items-center justify-between">
@@ -567,7 +604,7 @@ export default function MessagesPage() {
                       .replace(/\{tarehe\}/gi, selectedEvent?.startDate
                         ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
                         : scheduleDate || "Event date")
-                      .replace(/\{mda\}/gi, scheduleTime || "Event time")}
+                      .replace(/\{mda\}/gi, eventTimeLabel)}
                   </p>
                   {activeWhatsappTemplateButtons.length > 0 && (
                     <div className="mt-2 space-y-1.5">
@@ -593,6 +630,14 @@ export default function MessagesPage() {
             <div className="flex items-center justify-between text-xs text-slate-500">
               <div className="flex flex-wrap gap-2">
                 {[
+                  ...(activeWhatsappTemplate === "Mwaliko i"
+                    ? [
+                        ["{mgeni}", "Guest"],
+                        ["{tukio}", "Event"],
+                        ["{tarehe}", "Date"],
+                        ["{mda}", "Time"],
+                      ] as [string, string][]
+                    : []),
                   ["{{guest}}", "Guest"],
                   ["{{phone}}", "Phone"],
                   ["{{ticket}}", "Ticket"],

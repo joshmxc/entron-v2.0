@@ -115,6 +115,12 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const activeWhatsappTemplateButtons = activeWhatsappTemplateOption?.buttons
     || smsStatus?.whatsappTemplateButtons
     || ["Yes, I will attend", "Maybe / Not sure"];
+  const eventDateLabel = event?.startDate
+    ? new Date(event.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
+    : "Event date";
+  const eventTimeLabel = event?.startDate
+    ? new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+    : "Event time";
 
   const availableGuests = useMemo(() => {
     const seenPhones = new Set<string>();
@@ -489,6 +495,26 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                 )}
               </div>
             </div>
+            {activeWhatsappTemplate === "Mwaliko i" && (
+              <div className="grid gap-2 rounded-xl border border-green-700/40 bg-[#071611] p-3 sm:grid-cols-3">
+                {[
+                  ["Event Name", event?.name || "Event", "{tukio}"],
+                  ["Date of Event", eventDateLabel, "{tarehe}"],
+                  ["Time of Event", eventTimeLabel, "{mda}"],
+                ].map(([label, value, variable]) => (
+                  <button
+                    key={variable}
+                    type="button"
+                    onClick={() => setMessage((current) => current + variable)}
+                    className="rounded-lg border border-green-700/40 px-3 py-2 text-left"
+                  >
+                    <span className="block text-[10px] uppercase tracking-wide text-slate-500">{label}</span>
+                    <span className="mt-1 block truncate text-sm font-medium text-green-300">{value}</span>
+                    <span className="mt-1 block font-mono text-[10px] text-slate-500">{variable}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {(channel === "WHATSAPP" || channel === "BOTH") && (
               <div className="rounded-xl border border-green-700/40 bg-[#071611] p-4 space-y-3">
                 <div className="flex items-center justify-between">
@@ -512,10 +538,8 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                       .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation)
                       .replace(/\{mgeni\}/gi, previewName)
                       .replace(/\{tukio\}/gi, event?.name || "Event")
-                      .replace(/\{tarehe\}/gi, event?.startDate
-                        ? new Date(event.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
-                        : scheduleDate || "Event date")
-                      .replace(/\{mda\}/gi, scheduleTime || "Event time")}
+                      .replace(/\{tarehe\}/gi, eventDateLabel)
+                      .replace(/\{mda\}/gi, eventTimeLabel)}
                   </p>
                   <div className="mt-2 space-y-1.5">
                     {activeWhatsappTemplateButtons.map((button: string) => (
@@ -540,6 +564,14 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
             {/* Variables quick-insert */}
             <div className="flex gap-2 flex-wrap">
               {[
+                ...(activeWhatsappTemplate === "Mwaliko i"
+                  ? [
+                      ["{mgeni}", "Guest"],
+                      ["{tukio}", "Event"],
+                      ["{tarehe}", "Date"],
+                      ["{mda}", "Time"],
+                    ] as [string, string][]
+                  : []),
                 ["{{guest}}", "Guest"],
                 ["{{phone}}", "Phone"],
                 ["{{ticket}}", "Ticket"],
