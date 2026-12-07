@@ -119,8 +119,8 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
     ? new Date(event.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
     : "Event date";
   const eventTimeLabel = event?.startDate
-    ? new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
-    : "Event time";
+    ? `Saa ${new Date(event.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
+    : "Saa Event time";
 
   const availableGuests = useMemo(() => {
     const seenPhones = new Set<string>();

@@ -269,8 +269,8 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
           ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
           : "",
         mda: event?.startDate
-          ? event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
-          : "",
+          ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
+          : "Saa",
       };
     }
     if (includeImageHeader && guestId && eventId) {

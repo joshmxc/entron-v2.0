@@ -137,8 +137,8 @@ export default function MessagesPage() {
     ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
     : "Event date";
   const eventTimeLabel = selectedEvent?.startDate
-    ? new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
-    : "Event time";
+    ? `Saa ${new Date(selectedEvent.startDate).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
+    : "Saa Event time";
   const encodingUnicode = /[^\\x00-\\x7F]/.test(message);
   const charactersPerSms = encodingUnicode ? 70 : 160;
   const smsPages = Math.ceil(message.length / charactersPerSms) || 1;
