@@ -219,7 +219,19 @@ export default function MessagesPage() {
       .replace(/\{\{status\}\}/g, previewGuest?.isCheckedIn ? "Checked In" : "Waiting")
     : previewName;
   const whatsappTemplatePreview = (() => {
-    if (!message.trim()) return "Your WhatsApp template preview appears here.";
+    if (!message.trim()) {
+      if (activeWhatsappTemplateBody) {
+        return activeWhatsappTemplateBody
+          .replace(/\{var1\}|\{\{var1\}\}/gi, previewName)
+          .replace(/\{mgeni\}/gi, previewName)
+          .replace(/\{tukio\}/gi, selectedEvent?.name || "Event")
+          .replace(/\{tarehe\}/gi, selectedEvent?.startDate
+            ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
+            : scheduleDate || "Event date")
+          .replace(/\{mda\}/gi, scheduleTime || "Event time");
+      }
+      return "Your WhatsApp template preview appears here.";
+    }
     if (whatsappTestResult?.message) {
       return whatsappTestResult.message
         .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation);
@@ -412,19 +424,33 @@ export default function MessagesPage() {
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-green-400">Choose WhatsApp Template <span className="text-red-400">*</span></label>
-                  <select
-                    value={activeWhatsappTemplate}
-                    onChange={(event) => {
-                      setWhatsappTemplate(event.target.value);
-                      const option = whatsappTemplateOptions.find((template) => template.name === event.target.value);
-                      if (typeof option?.headerImage === "boolean") setWhatsappHeaderImage(option.headerImage);
-                    }}
-                    className="w-full text-sm"
-                  >
-                    {whatsappTemplateOptions.map((template) => (
-                      <option key={template.name} value={template.name}>{template.name}</option>
-                    ))}
-                  </select>
+                  <div className="grid grid-cols-1 gap-2">
+                    {whatsappTemplateOptions.map((template) => {
+                      const selected = template.name === activeWhatsappTemplate;
+                      return (
+                        <button
+                          key={template.name}
+                          type="button"
+                          onClick={() => {
+                            setWhatsappTemplate(template.name);
+                            if (typeof template.headerImage === "boolean") setWhatsappHeaderImage(template.headerImage);
+                          }}
+                          className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${
+                            selected
+                              ? "border-green-500 bg-green-500/10 shadow-[0_0_0_1px_rgba(34,197,94,.25)]"
+                              : "border-entron-dark-border bg-slate-950/20 hover:border-slate-500"
+                          }`}
+                        >
+                          <span className="block truncate text-sm font-semibold text-slate-200">{template.name}</span>
+                          {template.name === "Mwaliko i" && (
+                            <span className="mt-1 block text-[11px] leading-tight text-slate-400">
+                              Guest, event, date and time invitation
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
                   <label className="text-xs text-slate-400">Destination Country <span className="text-red-400">*</span></label>
