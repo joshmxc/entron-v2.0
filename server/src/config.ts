@@ -133,6 +133,7 @@ export const config = {
           .map((template) => template.trim())
           .filter(Boolean)
       );
+      if (!names.includes("Mwaliko i")) names.push("Mwaliko i");
       const body = optional(
         "NEXTSMS_WHATSAPP_TEMPLATE_BODY",
         "Habari {{var1}},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini"
@@ -143,7 +144,23 @@ export const config = {
           .map((button) => button.trim())
           .filter(Boolean)
       );
-      return names.map((name) => ({ name, body, buttons, headerImage: optional("NEXTSMS_WHATSAPP_HEADER_IMAGE", "true").toLowerCase() === "true" }));
+      return names.map((name) => {
+        if (name === "Mwaliko i") {
+          return {
+            name,
+            body: "Habari {mgeni}\n\nTafadhali pokea mwaliko wa {tukio}, Itakayofanyika {tarehe}, {mda}.\n\nTafadhali bofya chaguo mojawapo hapo chini kuthibitisha ushiriki\n\nKaribu Sana!",
+            buttons: [],
+            headerImage: true,
+            placeholders: ["mgeni", "tukio", "tarehe", "mda"],
+          };
+        }
+        return {
+          name,
+          body,
+          buttons,
+          headerImage: optional("NEXTSMS_WHATSAPP_HEADER_IMAGE", "true").toLowerCase() === "true",
+        };
+      });
     })(),
     whatsappHeaderImage: optional("NEXTSMS_WHATSAPP_HEADER_IMAGE", "true").toLowerCase() === "true",
   },

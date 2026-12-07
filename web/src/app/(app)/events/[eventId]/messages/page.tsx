@@ -49,9 +49,11 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const { data: historyData, mutate: mutateHistory } = useSWR(`/events/${eventId}/messages?pageSize=100`, fetcher);
   const { data: balanceData, mutate: mutateBalance, isValidating: balanceValidating } = useSWR(`/events/${eventId}/messages/balance`, fetcher);
   const { data: smsStatusData } = useSWR("/sms/status", fetcher);
+  const { data: eventData } = useSWR(`/events/${eventId}`, fetcher);
 
   const guests: Guest[] = guestsData?.data ?? [];
   const history: Message[] = historyData?.data ?? [];
+  const event = eventData?.data ?? null;
 
   // ── Compose state ──
   const [tab, setTab] = useState<"compose" | "history">("compose");
@@ -89,6 +91,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
     body?: string;
     buttons?: string[];
     headerImage?: boolean;
+    placeholders?: string[];
   }[] = smsStatus?.whatsappTemplateOptions?.length
     ? smsStatus.whatsappTemplateOptions
     : whatsappTemplates.map((name) => ({
@@ -323,7 +326,7 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs text-slate-400">Approved Template <span className="text-red-400">*</span></label>
+                  <label className="text-xs font-semibold text-green-400">Choose WhatsApp Template <span className="text-red-400">*</span></label>
                   <select
                     value={activeWhatsappTemplate}
                     onChange={(event) => {
@@ -492,7 +495,13 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
                   )}
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
                     {activeWhatsappTemplateBody
-                      .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation)}
+                      .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation)
+                      .replace(/\{mgeni\}/gi, previewName)
+                      .replace(/\{tukio\}/gi, event?.name || "Event")
+                      .replace(/\{tarehe\}/gi, event?.startDate
+                        ? new Date(event.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
+                        : scheduleDate || "Event date")
+                      .replace(/\{mda\}/gi, scheduleTime || "Event time")}
                   </p>
                   <div className="mt-2 space-y-1.5">
                     {activeWhatsappTemplateButtons.map((button: string) => (

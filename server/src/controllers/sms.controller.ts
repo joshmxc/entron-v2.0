@@ -250,10 +250,33 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
 
   try {
     let testImageUrl = imageUrl;
+    let testPersonalisation: Record<string, string> | undefined;
+    if (template === "Mwaliko i" && guestId && eventId) {
+      const [guest, event] = await Promise.all([
+        prisma.guest.findFirst({
+          where: { id: guestId, eventId },
+          select: { firstName: true, lastName: true },
+        }),
+        prisma.event.findUnique({
+          where: { id: eventId },
+          select: { name: true, startDate: true },
+        }),
+      ]);
+      testPersonalisation = {
+        mgeni: `${guest?.firstName || ""} ${guest?.lastName || ""}`.trim(),
+        tukio: event?.name || "",
+        tarehe: event?.startDate
+          ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
+          : "",
+        mda: "",
+      };
+    }
     if (includeImageHeader && guestId && eventId) {
       const guest = await prisma.guest.findFirst({
         where: { id: guestId, eventId },
         select: {
+          firstName: true,
+          lastName: true,
           qrImageUrl: true,
           invitations: { orderBy: { createdAt: "desc" }, take: 1, select: { cardUrl: true } },
         },
@@ -269,7 +292,8 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
       account,
       template,
       parameter,
-      includeImageHeader ? testImageUrl : undefined
+      includeImageHeader ? testImageUrl : undefined,
+      testPersonalisation
     );
     res.json({ success: true, data });
   } catch (err) {

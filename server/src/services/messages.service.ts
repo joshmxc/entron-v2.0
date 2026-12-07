@@ -70,6 +70,10 @@ export async function sendBulkMessages(opts: {
 
   const withPhone = guests.filter((g) => g.phone);
   const noPhone   = guests.filter((g) => !g.phone);
+  const event = await prisma.event.findUnique({
+    where: { id: opts.eventId },
+    select: { name: true, startDate: true },
+  });
 
   const normalizePhone = (phone: string) => {
     const digits = phone.replace(/\D/g, "");
@@ -202,7 +206,17 @@ export async function sendBulkMessages(opts: {
           whatsappMessageParameter,
           whatsappHeaderImage ? cardUrl : undefined,
           date,
-          time
+          time,
+          whatsappTemplate === "Mwaliko i"
+            ? {
+                mgeni: `${guest.firstName} ${guest.lastName}`.trim(),
+                tukio: event?.name || "",
+                tarehe: event?.startDate
+                  ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
+                  : date || "",
+                mda: time || "",
+              }
+            : undefined
         );
         await prisma.outboundMessage.create({
           data: { sentBy, phone: guest.phone!, body, channel: "WHATSAPP", externalId, status: "SENT" },

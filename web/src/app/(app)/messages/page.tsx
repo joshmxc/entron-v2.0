@@ -14,7 +14,7 @@ const fetcher = (url: string) => api.get(url).then((r) => r.data);
 type Channel = "WHATSAPP" | "SMS" | "BOTH";
 type GuestType = "SINGLE" | "DOUBLE" | "FAMILY" | "VIP";
 
-interface Event { id: string; name: string }
+interface Event { id: string; name: string; startDate?: string; endDate?: string }
 interface Guest {
   id: string;
   firstName: string;
@@ -90,6 +90,7 @@ export default function MessagesPage() {
     body?: string;
     buttons?: string[];
     headerImage?: boolean;
+    placeholders?: string[];
   }[] = smsStatus?.whatsappTemplateOptions?.length
     ? smsStatus.whatsappTemplateOptions
     : whatsappTemplates.map((name) => ({
@@ -131,6 +132,7 @@ export default function MessagesPage() {
   const activeWhatsappTemplateButtons = activeWhatsappTemplateOption?.buttons
     || smsStatus?.whatsappTemplateButtons
     || ["Yes, I will attend", "Maybe / Not sure"];
+  const selectedEvent = events.find((item) => item.id === eventId);
   const encodingUnicode = /[^\\x00-\\x7F]/.test(message);
   const charactersPerSms = encodingUnicode ? 70 : 160;
   const smsPages = Math.ceil(message.length / charactersPerSms) || 1;
@@ -224,7 +226,13 @@ export default function MessagesPage() {
     }
     if (activeWhatsappTemplateBody) {
       return activeWhatsappTemplateBody
-        .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation);
+        .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation)
+        .replace(/\{mgeni\}/gi, previewName)
+        .replace(/\{tukio\}/gi, selectedEvent?.name || "Event")
+        .replace(/\{tarehe\}/gi, selectedEvent?.startDate
+          ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
+          : scheduleDate || "Event date")
+        .replace(/\{mda\}/gi, scheduleTime || "Event time");
     }
     if (activeWhatsappTemplate.toLowerCase().includes("wedding")) {
       return `Habari ${whatsappPersonalisation},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini`;
@@ -403,7 +411,7 @@ export default function MessagesPage() {
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs text-slate-400">Approved Template <span className="text-red-400">*</span></label>
+                  <label className="text-xs font-semibold text-green-400">Choose WhatsApp Template <span className="text-red-400">*</span></label>
                   <select
                     value={activeWhatsappTemplate}
                     onChange={(event) => {
@@ -526,7 +534,14 @@ export default function MessagesPage() {
                     />
                   )}
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
-                    {activeWhatsappTemplateBody.replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation)}
+                    {activeWhatsappTemplateBody
+                      .replace(/\{var1\}|\{\{var1\}\}/gi, whatsappPersonalisation)
+                      .replace(/\{mgeni\}/gi, previewName)
+                      .replace(/\{tukio\}/gi, selectedEvent?.name || "Event")
+                      .replace(/\{tarehe\}/gi, selectedEvent?.startDate
+                        ? new Date(selectedEvent.startDate).toLocaleDateString("en-GB", { dateStyle: "long" })
+                        : scheduleDate || "Event date")
+                      .replace(/\{mda\}/gi, scheduleTime || "Event time")}
                   </p>
                   {activeWhatsappTemplateButtons.length > 0 && (
                     <div className="mt-2 space-y-1.5">

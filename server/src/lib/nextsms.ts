@@ -274,7 +274,8 @@ export async function sendWhatsAppMessage(
   messageParameter?: string,
   imageUrl?: string,
   date?: string,
-  time?: string
+  time?: string,
+  personalisation?: Record<string, string>
 ): Promise<string> {
   if (!isNextSmsWhatsAppConfigured()) {
     throw new Error(
@@ -292,7 +293,7 @@ export async function sendWhatsAppMessage(
     template: template || config.nextsms.whatsappTemplate,
     to: [Number(destination)],
     personalisation: [
-      { [messageParameter || config.nextsms.whatsappMessageParameter]: text },
+      personalisation || { [messageParameter || config.nextsms.whatsappMessageParameter]: text },
     ],
   };
   if (imageUrl) {
@@ -343,7 +344,8 @@ export async function testWhatsAppTemplate(
   account?: string,
   template?: string,
   messageParameter?: string,
-  imageUrl?: string
+  imageUrl?: string,
+  personalisation?: Record<string, string>
 ): Promise<{ messageId: string; message: string }> {
   if (!isNextSmsWhatsAppConfigured()) {
     throw new Error(
@@ -367,7 +369,7 @@ export async function testWhatsAppTemplate(
     template: template || config.nextsms.whatsappTemplate,
     to: [Number(destination)],
     personalisation: [
-      { [messageParameter || config.nextsms.whatsappMessageParameter]: personalisationValue },
+      personalisation || { [messageParameter || config.nextsms.whatsappMessageParameter]: personalisationValue },
     ],
   };
   if (publicImageUrl) {

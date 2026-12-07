@@ -16,7 +16,7 @@ export async function GET() {
       whatsappAccount: "Entron cards",
       whatsappAccounts: ["Entron cards"],
       whatsappTemplate: "wedding_invitation",
-      whatsappTemplates: ["wedding_invitation", "weddinginvitation"],
+      whatsappTemplates: ["wedding_invitation", "weddinginvitation", "Mwaliko i"],
       whatsappTemplateBody: "Habari {{var1}},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini",
       whatsappTemplateButtons: ["Yes, I will attend", "Maybe / Not sure"],
       whatsappTemplateOptions: [
@@ -31,6 +31,13 @@ export async function GET() {
           body: "Habari {{var1}},\nTafadhali thibitisha kama utahudhuria kwa kuchagua mojawapo ya chaguo hapa chini",
           buttons: ["Yes, I will attend", "Maybe / Not sure"],
           headerImage: true,
+        },
+        {
+          name: "Mwaliko i",
+          body: "Habari {mgeni}\n\nTafadhali pokea mwaliko wa {tukio}, Itakayofanyika {tarehe}, {mda}.\n\nTafadhali bofya chaguo mojawapo hapo chini kuthibitisha ushiriki\n\nKaribu Sana!",
+          buttons: [],
+          headerImage: true,
+          placeholders: ["mgeni", "tukio", "tarehe", "mda"],
         },
       ],
       whatsappMessageParameter: "var1",
