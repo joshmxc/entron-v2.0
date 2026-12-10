@@ -269,7 +269,6 @@ model GuestInvitation {
 model OutboundMessage {
   id         String           @id @default(uuid())
   sentBy     String           @map("sent_by")
-  eventId    String?          @map("event_id")
   phone      String
   body       String
   channel    MessageChannel   @default(WHATSAPP)
