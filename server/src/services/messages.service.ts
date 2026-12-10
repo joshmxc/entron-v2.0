@@ -214,6 +214,7 @@ export async function sendBulkMessages(opts: {
                    : date || "Tarehe",
                  starting: startingTime,
                  Ending: endingTime,
+                 mda: `${startingTime} mpaka ${endingTime}`,
                 };
               })()
             : undefined

@@ -294,6 +294,7 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
           : "Tarehe",
         starting: startingTime,
         Ending: endingTime,
+        mda: `${startingTime} mpaka ${endingTime}`,
       };
     }
     if (includeImageHeader && guestId && eventId) {
