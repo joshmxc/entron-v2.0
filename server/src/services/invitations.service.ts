@@ -372,7 +372,10 @@ export async function generateCards(
 
       for (const field of fields) {
         if (field.type === "text") {
-          textFields.push(textFieldSvg(field, textForField(field, guest, event), width, height).toString());
+          const textValue = field.sourceColumn === "fullName"
+            ? `${guest.firstName || ""} ${guest.lastName || ""}`.trim() || "Guest"
+            : textForField(field, guest, event);
+          textFields.push(textFieldSvg(field, textValue, width, height).toString());
           continue;
         }
         if (field.type !== "qr") continue;
