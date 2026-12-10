@@ -188,7 +188,6 @@ export async function processScan(
       await prisma.outboundMessage.create({
         data: {
           sentBy: staffId,
-          eventId: guest.eventId,
           phone: guest.phone,
           body,
           channel: "SMS",
