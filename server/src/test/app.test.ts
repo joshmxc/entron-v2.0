@@ -18,4 +18,11 @@ describe("Entron API security smoke tests", () => {
     expect(response.status).toBe(404);
     expect(response.body.success).toBe(false);
   });
+
+  it("rejects an invalid refresh token", async () => {
+    const response = await request(app)
+      .post("/api/v1/auth/refresh")
+      .send({ refreshToken: "invalid-refresh-token" });
+    expect(response.status).toBe(401);
+  });
 });
