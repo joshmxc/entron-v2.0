@@ -43,9 +43,10 @@ export async function sendBulkMessages(opts: {
   time?: string;
   eventTimePeriod?: "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
   endingTimePeriod?: "Asubuhi" | "Mchana" | "Jioni" | "Usiku";
+  force?: boolean;
   sentBy: string;
 }) {
-  const { guestIds, message, channel, senderId, whatsappAccount, whatsappTemplate, whatsappMessageParameter, whatsappHeaderImage, date, time, eventTimePeriod, endingTimePeriod, sentBy } = opts;
+  const { guestIds, message, channel, senderId, whatsappAccount, whatsappTemplate, whatsappMessageParameter, whatsappHeaderImage, date, time, eventTimePeriod, endingTimePeriod, force, sentBy } = opts;
   const results = {
     sent: 0,
     failed: 0,
@@ -100,7 +101,7 @@ export async function sendBulkMessages(opts: {
     .filter((guest) => !sentSmsPhones.has(normalizePhone(guest.phone!)))
     .filter((guest, index, list) => list.findIndex((item) => normalizePhone(item.phone!) === normalizePhone(guest.phone!)) === index);
   const whatsappRecipients = withPhone
-    .filter((guest) => !sentWhatsappPhones.has(normalizePhone(guest.phone!)))
+    .filter((guest) => force || !sentWhatsappPhones.has(normalizePhone(guest.phone!)))
     .filter((guest, index, list) => list.findIndex((item) => normalizePhone(item.phone!) === normalizePhone(guest.phone!)) === index);
 
   for (const guest of smsRecipients) {
