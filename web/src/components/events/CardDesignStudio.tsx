@@ -167,7 +167,16 @@ function makeDefaultFields(width: number, height: number): DesignField[] {
 }
 
 function normalizeFields(value: unknown, width: number, height: number): DesignField[] {
-  if (Array.isArray(value)) return value as DesignField[];
+  if (Array.isArray(value)) {
+    return (value as DesignField[]).map((field) => {
+      if (field.type !== "text" || field.sourceColumn) return field;
+      const text = typeof field.text === "string" ? field.text : "";
+      if (/guest\s*(name|fullname)|full\s*name/i.test(text) || text === "{{guest.fullName}}" || text === "{{fullName}}") {
+        return { ...field, sourceColumn: "fullName", text: undefined };
+      }
+      return field;
+    });
+  }
   if (value && typeof value === "object") {
     const legacy = value as {
       guestName?: { x?: number; y?: number; size?: number; color?: string };

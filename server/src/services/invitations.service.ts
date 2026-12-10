@@ -111,7 +111,19 @@ function legacyFieldsToDesign(fields: Record<string, unknown>): CardField[] {
 }
 
 function normalizeFields(value: unknown): CardField[] {
-  if (Array.isArray(value)) return value as CardField[];
+  if (Array.isArray(value)) {
+    return (value as CardField[]).map((field) => {
+      if (field.type !== "text") return field;
+      if (field.sourceColumn) {
+        return field;
+      }
+      const text = typeof field.text === "string" ? field.text : "";
+      if (/guest\s*(name|fullname)|full\s*name/i.test(text) || text === "{{guest.fullName}}" || text === "{{fullName}}") {
+        return { ...field, sourceColumn: "fullName", text: undefined };
+      }
+      return field;
+    });
+  }
   if (value && typeof value === "object") return legacyFieldsToDesign(value as Record<string, unknown>);
   return [];
 }
