@@ -226,7 +226,10 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
   const runWhatsAppAnalysis = async () => {
     setAnalysisVisible(true);
     const phone = previewGuest?.phone;
-    if (!phone) return;
+    if (!phone) {
+      setWhatsappTestResult(null);
+      return;
+    }
     setWhatsappTesting(true);
     setWhatsappTestResult(null);
     try {

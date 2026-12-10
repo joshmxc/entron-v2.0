@@ -184,7 +184,10 @@ export default function MessagesPage() {
   const runWhatsAppAnalysis = async () => {
     setAnalysisVisible(true);
     const phone = previewGuest?.phone;
-    if (!phone) return;
+    if (!phone) {
+      setWhatsappTestError("Select a recipient with a valid phone number before analyzing.");
+      return;
+    }
     setWhatsappTesting(true);
     setWhatsappTestResult(null);
     setWhatsappTestError("");

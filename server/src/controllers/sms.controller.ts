@@ -249,7 +249,7 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
     res.status(400).json({ success: false, error: "phone is required" });
     return;
   }
-  if (!personalisation && template !== "Mwaliko i") {
+  if (template !== "Mwaliko i" && (!personalisation || !personalisation.trim())) {
     res.status(400).json({ success: false, error: "phone and personalisation are required" });
     return;
   }
