@@ -246,7 +246,7 @@ function textFieldSvg(field: CardField, value: string, width: number, height: nu
     : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>`;
   const textLines = lines.map((line, index) => {
     const textY = cy + (index - (lines.length - 1) / 2) * fontSize * lineHeight;
-    const fontFamily = field.sourceColumn === "fullName" ? "Arial" : (field.fontFamily ?? "Arial");
+    const fontFamily = field.sourceColumn === "fullName" ? "sans-serif" : (field.fontFamily ?? "sans-serif");
     const item = `<text x="${textX}" y="${textY}" dominant-baseline="middle" text-anchor="${textAnchor}" font-family="${escapeXml(fontFamily)},sans-serif" font-size="${fontSize}" font-weight="${field.fontWeight ?? 700}" font-style="${field.fontStyle ?? "normal"}" letter-spacing="${field.letterSpacing ?? 0}" fill="${color}">${escapeXml(line)}</text>`;
     return item;
   }).join("");
@@ -329,12 +329,12 @@ export async function generateCards(
               sourceColumn: "fullName",
               text: "{{fullName}}",
               fallback: "Guest",
-            y: Math.round(height * 0.16),
-            h: Math.max(140, Math.round(height * 0.16)),
+            y: Math.round(height * 0.18),
+            h: Math.max(180, Math.round(height * 0.18)),
             w: Math.round(width * 0.84),
             x: Math.round(width * 0.08),
-              fontFamily: "Arial",
-            fontSize: Math.max(field.fontSize ?? 120, 120),
+            fontFamily: "sans-serif",
+            fontSize: Math.max(field.fontSize ?? 140, 140),
               fontWeight: 700,
               color: field.color && field.color !== "transparent" ? field.color : "#ffffff",
               align: "center" as const,
