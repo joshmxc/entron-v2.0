@@ -191,8 +191,20 @@ export default function ScanResult({ result, onDismiss, onConfirmAdmissions }: P
           <p className="mt-5 text-sm text-white/75">{result.message}</p>
         )}
 
-        <p className="mt-6 text-xs font-medium uppercase tracking-[0.22em] text-white/40">
-          {isPendingAdmissions ? "Select an admission count" : "Tap anywhere to continue"}
+        {!isPendingAdmissions && onDismiss && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDismiss();
+            }}
+            className="relative z-30 mt-6 min-h-12 w-full rounded-2xl border border-white/20 bg-white px-5 py-3 text-sm font-black uppercase tracking-[0.12em] text-slate-950 shadow-xl transition active:scale-[0.98]"
+          >
+            Continue scanning
+          </button>
+        )}
+        <p className="mt-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/40">
+          {isPendingAdmissions ? "Select an admission count" : "Or tap anywhere to continue"}
         </p>
       </div>
 

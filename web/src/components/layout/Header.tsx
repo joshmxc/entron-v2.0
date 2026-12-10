@@ -7,6 +7,9 @@ import { useTheme } from "@/hooks/useTheme";
 import { useScanStore } from "@/store/scanStore";
 import api from "@/lib/api";
 import { formatDate } from "@/lib/utils";
+import useSWR from "swr";
+
+const searchFetcher = (url: string) => api.get(url).then((response) => response.data);
 
 const pageTitles: Record<string, string> = {
   "/dashboard":   "Dashboard",
@@ -31,9 +34,12 @@ export default function Header() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [notificationCategory, setNotificationCategory] = useState<"ALL" | "SUCCESS" | "ISSUES">("ALL");
   const [lastSeenCount, setLastSeenCount] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const { data: eventsResult } = useSWR("/events", searchFetcher);
+  const { data: usersResult } = useSWR(user?.role === "ADMIN" ? "/users" : null, searchFetcher);
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -69,6 +75,13 @@ export default function Header() {
     ? "Card Design"
     : Object.entries(pageTitles).find(([k]) => pathname.startsWith(k))?.[1] ?? "Entron";
   const unreadCount = recentScans.length - lastSeenCount;
+  const filteredRecentScans = recentScans.filter((scan) =>
+    notificationCategory === "ALL"
+      ? true
+      : notificationCategory === "SUCCESS"
+        ? scan.status === "SUCCESS"
+        : scan.status !== "SUCCESS"
+  );
 
   const handleLogout = async () => {
     try { await api.post("/auth/logout"); } catch {}
@@ -89,9 +102,32 @@ export default function Header() {
     { label: "Messages", href: "/messages", icon: MessageSquare, show: user?.role === "ADMIN" || Boolean(user?.canSendMessages) },
     { label: "Staff", href: "/staff", icon: UserCog, show: user?.role === "ADMIN" },
   ].filter((item) => item.show !== false);
-  const filteredLinks = quickLinks.filter((item) =>
-    item.label.toLowerCase().includes(search.trim().toLowerCase())
-  );
+  const query = search.trim().toLowerCase();
+  const eventResults = (eventsResult?.data ?? [])
+    .filter((event: { name?: string }) => !query || event.name?.toLowerCase().includes(query))
+    .slice(0, 5)
+    .map((event: { id: string; name: string }) => ({
+      label: event.name,
+      href: `/events/${event.id}`,
+      icon: Calendar,
+      category: "Event",
+    }));
+  const staffResults = (usersResult?.data ?? [])
+    .filter((staff: { name?: string; role?: string }) => staff.role === "STAFF" && (!query || staff.name?.toLowerCase().includes(query)))
+    .slice(0, 4)
+    .map((staff: { id: string; name: string }) => ({
+      label: staff.name,
+      href: "/staff",
+      icon: UserCog,
+      category: "Staff",
+    }));
+  const filteredLinks = [
+    ...quickLinks
+      .filter((item) => !query || item.label.toLowerCase().includes(query))
+      .map((item) => ({ ...item, category: "Section" })),
+    ...eventResults,
+    ...staffResults,
+  ].slice(0, 12);
 
   return (
     <header className="entron-mobile-header h-16 flex items-center px-4 md:px-7 justify-between sticky top-0 z-10 backdrop-blur-xl"
@@ -146,15 +182,32 @@ export default function Header() {
                   {recentScans.length} total
                 </span>
               </div>
+              <div className="grid grid-cols-3 gap-1 p-2" style={{ borderBottom: "1px solid var(--border)" }}>
+                {(["ALL", "SUCCESS", "ISSUES"] as const).map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setNotificationCategory(category)}
+                    className="rounded-lg px-2 py-1.5 text-[10px] font-bold transition-colors"
+                    style={{
+                      backgroundColor: notificationCategory === category ? "var(--surface-2)" : "transparent",
+                      color: notificationCategory === category ? "var(--text)" : "var(--text-muted)",
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    {category === "ALL" ? "All" : category === "SUCCESS" ? "Success" : "Issues"}
+                  </button>
+                ))}
+              </div>
 
               <div className="max-h-72 overflow-y-auto">
-                {recentScans.length === 0 ? (
+                {filteredRecentScans.length === 0 ? (
                   <div className="py-8 text-center">
                     <ScanLine className="w-8 h-8 mx-auto mb-2" style={{ color: "var(--text-faint)" }} />
-                    <p className="text-sm" style={{ color: "var(--text-muted)" }}>No scans yet</p>
+                    <p className="text-sm" style={{ color: "var(--text-muted)" }}>No matching notifications</p>
                   </div>
                 ) : (
-                  recentScans.slice(0, 10).map((scan, i) => (
+                  filteredRecentScans.slice(0, 10).map((scan, i) => (
                     <div key={i} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-2)]"
                       style={{ borderBottom: "1px solid var(--border)" }}>
                       <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
@@ -185,10 +238,10 @@ export default function Header() {
                 )}
               </div>
 
-              {recentScans.length > 0 && (
+              {filteredRecentScans.length > 0 && (
                 <div className="px-4 py-2.5" style={{ borderTop: "1px solid var(--border)" }}>
                   <p className="text-xs text-center" style={{ color: "var(--text-muted)" }}>
-                    Showing last {Math.min(recentScans.length, 10)} scans this session
+                    Showing last {Math.min(filteredRecentScans.length, 10)} {notificationCategory === "ALL" ? "notifications" : "notifications"}
                   </p>
                 </div>
               )}
@@ -255,7 +308,7 @@ export default function Header() {
             <div className="max-h-[360px] overflow-y-auto p-2">
               {filteredLinks.length === 0 ? (
                 <p className="py-8 text-center text-sm" style={{ color: "var(--text-muted)" }}>No matching sections</p>
-              ) : filteredLinks.map(({ label, href, icon: Icon }) => (
+              ) : filteredLinks.map(({ label, href, icon: Icon, category }) => (
                 <button
                   key={href}
                   type="button"
@@ -272,7 +325,10 @@ export default function Header() {
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--surface-2)" }}>
                     <Icon className="h-4 w-4 text-entron-blue" />
                   </span>
-                  {label}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{label}</span>
+                    <span className="block text-[10px] font-medium" style={{ color: "var(--text-faint)" }}>{category}</span>
+                  </span>
                 </button>
               ))}
             </div>

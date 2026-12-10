@@ -8,6 +8,7 @@ import {
   QrCode,
   TrendingUp,
   AlertCircle,
+  ScanLine,
   ArrowUpRight,
   Palette,
   ReceiptText,
@@ -21,6 +22,61 @@ import { useScanStore } from "@/store/scanStore";
 import { formatDate } from "@/lib/utils";
 
 const fetcher = (url: string) => api.get(url).then((response) => response.data);
+
+function ScanTrendChart({
+  labels,
+  success,
+  issues,
+}: {
+  labels: string[];
+  success: number[];
+  issues: number[];
+}) {
+  const width = 640;
+  const height = 190;
+  const padX = 18;
+  const padY = 18;
+  const max = Math.max(...success, ...issues, 1);
+  const points = success.map((value, index) => {
+    const x = padX + (index * (width - padX * 2)) / Math.max(success.length - 1, 1);
+    const y = height - padY - (value / max) * (height - padY * 2);
+    return `${x},${y}`;
+  });
+  const issuePoints = issues.map((value, index) => {
+    const x = padX + (index * (width - padX * 2)) / Math.max(issues.length - 1, 1);
+    const y = height - padY - (value / max) * (height - padY * 2);
+    return `${x},${y}`;
+  });
+
+  return (
+    <div className="w-full overflow-hidden">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-[190px] w-full" role="img" aria-label="Successful and issue scan trend">
+        {[0, 1, 2, 3].map((line) => {
+          const y = padY + line * ((height - padY * 2) / 3);
+          return <line key={line} x1={padX} x2={width - padX} y1={y} y2={y} stroke="var(--border)" strokeWidth="1" />;
+        })}
+        {issuePoints.length > 0 && (
+          <polyline points={issuePoints.join(" ")} fill="none" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        )}
+        {points.length > 0 && (
+          <polyline points={points.join(" ")} fill="none" stroke="#22c55e" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        )}
+        {success.map((value, index) => {
+          const x = padX + (index * (width - padX * 2)) / Math.max(success.length - 1, 1);
+          const y = height - padY - (value / max) * (height - padY * 2);
+          return <circle key={index} cx={x} cy={y} r="4" fill="#22c55e" stroke="var(--surface)" strokeWidth="2" />;
+        })}
+      </svg>
+      {labels.length > 0 && (
+        <div className="mt-1 grid" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
+          {labels.map((label, index) => (
+            <span key={`${label}-${index}`} className="text-center text-[9px]" style={{ color: "var(--text-faint)" }}>{label}</span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function MiniBars({ values, color }: { values: number[]; color: string }) {
   const max = Math.max(...values, 1);
@@ -103,16 +159,32 @@ export default function DashboardPage() {
   const attendance = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
   const rsvp = eventData?.rsvp ?? { pending: 0, attending: 0, declined: 0, attendees: 0 };
   const paymentAmount = Number(stats?.data?.payments?.amount ?? 0);
+  const eventCount = Number(stats?.data?.eventCount ?? 0);
   const staff = Array.isArray(stats?.data?.staff) ? stats.data.staff : [];
+  const chart = stats?.data?.chart ?? { labels: [], success: [], issues: [] };
 
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--text)" }}>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-muted)" }}>
+            Entron workspace
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight" style={{ color: "var(--text)" }}>
             Dashboard
           </h1>
+          <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+            {`All events (${eventCount}) · Welcome back, ${user?.name ?? "Admin"}`}
+          </p>
         </div>
+        <Link
+          href="/scanner"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white"
+          style={{ backgroundColor: "#1e3a8a", boxShadow: "0 8px 20px rgba(30,58,138,0.18)" }}
+        >
+          <ScanLine className="h-4 w-4" />
+          Start scanning
+        </Link>
       </div>
 
       <div className="mobile-dashboard-grid grid grid-cols-2 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -148,6 +220,23 @@ export default function DashboardPage() {
           color="#f97316"
           values={[paymentAmount, validToday, attendance, checkedIn]}
         />
+      </div>
+
+      <div
+        className="card-hover rounded-2xl border p-4 sm:p-5"
+        style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow)" }}
+      >
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold" style={{ color: "var(--text)" }}>Scan activity</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>Successful entries and issues over 12 hours</p>
+          </div>
+          <div className="flex items-center gap-3 text-[10px] font-semibold">
+            <span className="flex items-center gap-1.5 text-green-500"><span className="h-2 w-2 rounded-full bg-green-500" />Success</span>
+            <span className="flex items-center gap-1.5 text-red-500"><span className="h-2 w-2 rounded-full bg-red-500" />Issues</span>
+          </div>
+        </div>
+        <ScanTrendChart labels={chart.labels} success={chart.success} issues={chart.issues} />
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.55fr)]">

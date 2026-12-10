@@ -75,7 +75,8 @@ export async function staffDashboard(req: Request, res: Response) {
 }
 
 export async function adminSummary(_req: Request, res: Response) {
-  const [events, guests, scans, staffList, payments, invoices, checkedIn, rsvpPending, rsvpAttending, rsvpDeclined, rsvpAttendees] =
+  const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+  const [events, guests, scans, staffList, payments, invoices, checkedIn, rsvpPending, rsvpAttending, rsvpDeclined, rsvpAttendees, hourlyScans] =
     await Promise.all([
       prisma.event.findMany({
         where: { isActive: true },
@@ -101,11 +102,31 @@ export async function adminSummary(_req: Request, res: Response) {
       prisma.guest.count({ where: { rsvpStatus: "ATTENDING" } }),
       prisma.guest.count({ where: { rsvpStatus: "DECLINED" } }),
       prisma.guest.aggregate({ _sum: { rsvpAttendees: true } }),
+      prisma.scan.findMany({
+        where: { createdAt: { gte: twelveHoursAgo } },
+        select: { createdAt: true, status: true },
+        orderBy: { createdAt: "asc" },
+      }),
     ]);
 
   const scanMap: Record<string, number> = {};
   for (const scan of scans) scanMap[scan.status] = scan._count._all;
   const totalGuests = guests._count._all;
+  const hourly = Array.from({ length: 12 }, () => ({ success: 0, issues: 0 }));
+  const chartLabels = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(twelveHoursAgo);
+    date.setMinutes(0, 0, 0);
+    date.setHours(date.getHours() + index);
+    return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  });
+  for (const scan of hourlyScans) {
+    const elapsedHours = Math.floor((scan.createdAt.getTime() - twelveHoursAgo.getTime()) / (60 * 60 * 1000));
+    const bucket = Math.max(0, Math.min(11, elapsedHours));
+    if (bucket >= 0 && bucket < 12) {
+      if (scan.status === "SUCCESS") hourly[bucket].success++;
+      else hourly[bucket].issues++;
+    }
+  }
 
   res.json({
     success: true,
@@ -134,6 +155,11 @@ export async function adminSummary(_req: Request, res: Response) {
         total: payments._count._all,
         amount: payments._sum.amount ?? 0,
       },
+      chart: {
+        labels: chartLabels,
+        success: hourly.map((bucket) => bucket.success),
+        issues: hourly.map((bucket) => bucket.issues),
+      },
       invoices: {
         total: invoices._count._all,
         amount: invoices._sum.total ?? 0,
@@ -145,13 +171,14 @@ export async function adminSummary(_req: Request, res: Response) {
 
 export async function staffSummary(req: Request, res: Response) {
   const staffId = req.user!.sub;
+  const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
   const assignments = await prisma.staffEventAssignment.findMany({
     where: { userId: staffId },
     select: { eventId: true },
   });
   const eventIds = assignments.map((assignment) => assignment.eventId);
 
-  const [events, guests, checkedIn, rsvpPending, rsvpAttending, rsvpDeclined, rsvpAttendees, scans] =
+  const [events, guests, checkedIn, rsvpPending, rsvpAttending, rsvpDeclined, rsvpAttendees, scans, hourlyScans] =
     await Promise.all([
       prisma.event.findMany({
         where: { id: { in: eventIds }, isActive: true },
@@ -171,10 +198,32 @@ export async function staffSummary(req: Request, res: Response) {
         where: { eventId: { in: eventIds } },
         _count: { _all: true },
       }),
+      prisma.scan.findMany({
+        where: {
+          eventId: { in: eventIds },
+          staffId,
+          createdAt: { gte: twelveHoursAgo },
+        },
+        select: { createdAt: true, status: true },
+        orderBy: { createdAt: "asc" },
+      }),
     ]);
 
   const scanMap: Record<string, number> = {};
   for (const scan of scans) scanMap[scan.status] = scan._count._all;
+  const staffChartLabels = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(twelveHoursAgo);
+    date.setMinutes(0, 0, 0);
+    date.setHours(date.getHours() + index);
+    return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  });
+  const staffHourly = Array.from({ length: 12 }, () => ({ success: 0, issues: 0 }));
+  for (const scan of hourlyScans) {
+    const elapsedHours = Math.floor((scan.createdAt.getTime() - twelveHoursAgo.getTime()) / (60 * 60 * 1000));
+    const bucket = Math.max(0, Math.min(11, elapsedHours));
+    if (scan.status === "SUCCESS") staffHourly[bucket].success++;
+    else staffHourly[bucket].issues++;
+  }
 
   res.json({
     success: true,
@@ -197,6 +246,11 @@ export async function staffSummary(req: Request, res: Response) {
           total: Object.values(scanMap).reduce((sum, count) => sum + count, 0),
           ...scanMap,
         },
+      },
+      chart: {
+        labels: staffChartLabels,
+        success: staffHourly.map((bucket) => bucket.success),
+        issues: staffHourly.map((bucket) => bucket.issues),
       },
     },
   });
