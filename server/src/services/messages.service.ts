@@ -5,6 +5,14 @@ import { generateCards } from "./invitations.service";
 const WHATSAPP_DELAY = 60; // ms between WhatsApp messages
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+function swahiliPeriod(value: Date): "Asubuhi" | "Mchana" | "Jioni" | "Usiku" {
+  const hour = value.getHours();
+  if (hour >= 5 && hour < 12) return "Asubuhi";
+  if (hour >= 12 && hour < 16) return "Mchana";
+  if (hour >= 16 && hour < 20) return "Jioni";
+  return "Usiku";
+}
+
 function personalize(
   template: string,
   guest: {
@@ -187,22 +195,27 @@ export async function sendBulkMessages(opts: {
           date,
           time,
           whatsappTemplate === "Mwaliko i"
-            ? {
-                mgeni: `${guest.firstName} ${guest.lastName}`.trim(),
-                tukio: event?.name || "",
-                tarehe: event?.startDate
-                  ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
-                  : date || "",
-              starting: event?.startDate
-                ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
-                : time ? `Saa ${time} ${eventTimePeriod || ""}`.trim() : `Saa ${eventTimePeriod || ""}`.trim(),
-              Ending: event?.endDate
-                ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || eventTimePeriod || ""}`.trim()
-                : event?.startDate
-                  ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
-                  : `Saa ${eventTimePeriod || ""}`.trim(),
-              mda: "",
-              }
+            ? (() => {
+                const startingPeriod = eventTimePeriod
+                 || (event?.startDate ? swahiliPeriod(event.startDate) : "Jioni");
+                const endingPeriod = endingTimePeriod
+                 || (event?.endDate ? swahiliPeriod(event.endDate) : startingPeriod);
+                const startingTime = event?.startDate
+                 ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${startingPeriod}`.trim()
+                 : `Saa ${time || "Jioni"} ${startingPeriod}`.trim();
+                const endingTime = event?.endDate
+                 ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingPeriod}`.trim()
+                 : startingTime;
+                return {
+                 mgeni: `${guest.firstName} ${guest.lastName}`.trim() || "Mgeni",
+                 tukio: event?.name || "Tukio",
+                 tarehe: event?.startDate
+                   ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
+                   : date || "Tarehe",
+                 starting: startingTime,
+                 Ending: endingTime,
+                };
+              })()
             : undefined
         );
         await prisma.outboundMessage.create({

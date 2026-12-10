@@ -230,6 +230,14 @@ export async function getBalance(_req: Request, res: Response): Promise<void> {
   }
 }
 
+function swahiliPeriod(value: Date): "Asubuhi" | "Mchana" | "Jioni" | "Usiku" {
+  const hour = value.getHours();
+  if (hour >= 5 && hour < 12) return "Asubuhi";
+  if (hour >= 12 && hour < 16) return "Mchana";
+  if (hour >= 16 && hour < 20) return "Jioni";
+  return "Usiku";
+}
+
 export async function testWhatsApp(req: Request, res: Response): Promise<void> {
   const { phone, personalisation, account, template, parameter, imageUrl, includeImageHeader, eventId, guestId, eventTimePeriod, endingTimePeriod } = req.body as {
     phone?: string;
@@ -268,20 +276,24 @@ export async function testWhatsApp(req: Request, res: Response): Promise<void> {
           select: { name: true, startDate: true, endDate: true },
         }),
       ]);
+      const startingPeriod = eventTimePeriod
+        || (event?.startDate ? swahiliPeriod(event.startDate) : "Jioni");
+      const endingPeriod = endingTimePeriod
+        || (event?.endDate ? swahiliPeriod(event.endDate) : startingPeriod);
+      const startingTime = event?.startDate
+        ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${startingPeriod}`.trim()
+        : `Saa Jioni ${startingPeriod}`.trim();
+      const endingTime = event?.endDate
+        ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingPeriod}`.trim()
+        : startingTime;
       testPersonalisation = {
-        mgeni: `${guest?.firstName || ""} ${guest?.lastName || ""}`.trim(),
-        tukio: event?.name || "",
+        mgeni: `${guest?.firstName || ""} ${guest?.lastName || ""}`.trim() || "Mgeni",
+        tukio: event?.name || "Tukio",
         tarehe: event?.startDate
           ? event.startDate.toLocaleDateString("en-GB", { dateStyle: "long" })
-          : "",
-        starting: event?.startDate
-          ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
-          : `Saa ${eventTimePeriod || ""}`.trim(),
-        Ending: event?.endDate
-          ? `Saa ${event.endDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${endingTimePeriod || eventTimePeriod || ""}`.trim()
-          : event?.startDate
-            ? `Saa ${event.startDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ${eventTimePeriod || ""}`.trim()
-            : `Saa ${eventTimePeriod || ""}`.trim(),
+          : "Tarehe",
+        starting: startingTime,
+        Ending: endingTime,
       };
     }
     if (includeImageHeader && guestId && eventId) {
