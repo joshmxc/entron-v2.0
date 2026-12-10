@@ -369,7 +369,9 @@ export async function testWhatsAppTemplate(
     template: template || config.nextsms.whatsappTemplate,
     to: [Number(destination)],
     personalisation: [
-      personalisation || { [messageParameter || config.nextsms.whatsappMessageParameter]: personalisationValue },
+      personalisation && Object.keys(personalisation).length > 0
+        ? personalisation
+        : { [messageParameter || config.nextsms.whatsappMessageParameter]: personalisationValue },
     ],
   };
   if (publicImageUrl) {

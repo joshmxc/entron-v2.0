@@ -122,6 +122,7 @@ export default function MessagesPage() {
   const [analysisVisible, setAnalysisVisible] = useState(true);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number } | null>(null);
   const [whatsappTestResult, setWhatsappTestResult] = useState<{ message: string } | null>(null);
+  const [whatsappTestError, setWhatsappTestError] = useState("");
   const [whatsappTesting, setWhatsappTesting] = useState(false);
   const [senderId, setSenderId] = useState("");
   const activeSenderId = senderId || smsStatus?.senderId || senderIds[0] || "";
@@ -186,10 +187,13 @@ export default function MessagesPage() {
     if (!phone) return;
     setWhatsappTesting(true);
     setWhatsappTestResult(null);
+    setWhatsappTestError("");
     try {
       const res = await api.post("/sms/whatsapp/test", {
         phone,
-        personalisation: whatsappPersonalisation,
+        personalisation: activeWhatsappTemplate === "Mwaliko i"
+          ? ""
+          : whatsappPersonalisation,
         account: activeWhatsappAccount,
         template: activeWhatsappTemplate,
         parameter: smsStatus?.whatsappMessageParameter || "var1",
@@ -201,6 +205,9 @@ export default function MessagesPage() {
         endingTimePeriod: endingTimePeriod || (selectedEvent?.endDate ? getEventPeriod(selectedEvent.endDate) : undefined),
       });
       setWhatsappTestResult(res.data.data);
+    } catch (caught) {
+      const error = (caught as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setWhatsappTestError(error || "Could not analyze the WhatsApp template.");
     } finally {
       setWhatsappTesting(false);
     }
@@ -683,6 +690,11 @@ export default function MessagesPage() {
                 {whatsappTestResult?.message && (
                   <p className="text-xs text-green-400">
                     NextSMS test response: {whatsappTestResult.message}
+                  </p>
+                )}
+                {whatsappTestError && (
+                  <p className="text-xs text-red-400">
+                    {whatsappTestError}
                   </p>
                 )}
               </div>

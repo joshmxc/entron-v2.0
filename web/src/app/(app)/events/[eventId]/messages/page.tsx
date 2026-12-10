@@ -232,7 +232,9 @@ export default function MessagesPage({ params }: { params: Promise<{ eventId: st
     try {
       const res = await api.post("/sms/whatsapp/test", {
         phone,
-        personalisation: whatsappPersonalisation,
+        personalisation: activeWhatsappTemplate === "Mwaliko i"
+          ? ""
+          : whatsappPersonalisation,
         account: activeWhatsappAccount,
         template: activeWhatsappTemplate,
         parameter: smsStatus?.whatsappMessageParameter || "var1",
