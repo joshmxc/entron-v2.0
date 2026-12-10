@@ -157,7 +157,10 @@ function valueForBinding(key: string, guest: CardGuest, event: {
     return "";
   }
   switch (normalizedKey) {
-    case "fullName": return `${guest.firstName} ${guest.lastName}`.trim();
+    case "fullName": {
+      const fullName = `${guest.firstName ?? ""} ${guest.lastName ?? ""}`.trim();
+      return fullName || "Guest";
+    }
     case "firstName": return guest.firstName;
     case "lastName": return guest.lastName;
     case "phone": return guest.phone ?? "";
@@ -183,7 +186,11 @@ function textForField(field: CardField, guest: CardGuest, event: {
   venue: string;
   startDate: Date;
 }): string {
-  const value = field.sourceColumn ? `{{${field.sourceColumn}}}` : field.text ?? "";
+  const sourceColumn = field.sourceColumn
+    ?? (/guest\s*(name|fullname)|full\s*name/i.test(field.text ?? "")
+      ? "fullName"
+      : null);
+  const value = sourceColumn ? `{{${sourceColumn}}}` : field.text ?? "";
   return value.replace(/\{\{\s*([a-zA-Z0-9_.]+)(?:\s*\|\s*([^}]*))?\s*\}\}/g, (_match, key: string, fallback?: string) =>
     valueForBinding(key, guest, event) || fallback?.trim() || field.fallback || ""
   );
