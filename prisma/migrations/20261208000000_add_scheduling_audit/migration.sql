@@ -66,3 +66,9 @@ WHERE "public_guest_list_token" IS NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS "events_public_guest_list_token_key"
   ON "events"("public_guest_list_token");
+
+ALTER TABLE "outbound_messages"
+  ADD COLUMN IF NOT EXISTS "event_id" TEXT;
+
+CREATE INDEX IF NOT EXISTS "outbound_messages_event_id_channel_status_phone_idx"
+  ON "outbound_messages"("event_id", "channel", "status", "phone");

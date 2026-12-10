@@ -90,6 +90,7 @@ export async function sendBulkMessages(opts: {
     where: {
       status: "SENT",
       channel: { in: ["SMS", "WHATSAPP"] },
+      eventId: opts.eventId,
       phone: { in: withPhone.map((guest) => guest.phone!).filter(Boolean) },
     },
     select: { phone: true, channel: true },
@@ -142,6 +143,7 @@ export async function sendBulkMessages(opts: {
         await prisma.outboundMessage.create({
           data: {
             sentBy,
+            eventId: opts.eventId,
             phone:      guest.phone!,
             body,
             channel:    "SMS",
@@ -163,7 +165,7 @@ export async function sendBulkMessages(opts: {
       // Entire batch failed — mark all as failed
       for (const guest of smsRecipients) {
         await prisma.outboundMessage.create({
-          data: { sentBy, phone: guest.phone!, body: personalize(message, guest), channel: "SMS", status: "FAILED" },
+          data: { sentBy, eventId: opts.eventId, phone: guest.phone!, body: personalize(message, guest), channel: "SMS", status: "FAILED" },
         });
         results.failed++;
         results.details.push({ name: `${guest.firstName} ${guest.lastName}`, phone: guest.phone!, status: "Failed", channel: "SMS" });
@@ -189,7 +191,7 @@ export async function sendBulkMessages(opts: {
       }
       if (whatsappHeaderImage && !cardUrl) {
         await prisma.outboundMessage.create({
-          data: { sentBy, phone: guest.phone!, body, channel: "WHATSAPP", status: "FAILED" },
+          data: { sentBy, eventId: opts.eventId, phone: guest.phone!, body, channel: "WHATSAPP", status: "FAILED" },
         });
         results.failed++;
         results.details.push({
@@ -230,7 +232,7 @@ export async function sendBulkMessages(opts: {
             : undefined
         );
         await prisma.outboundMessage.create({
-          data: { sentBy, phone: guest.phone!, body, channel: "WHATSAPP", externalId, status: "SENT" },
+          data: { sentBy, eventId: opts.eventId, phone: guest.phone!, body, channel: "WHATSAPP", externalId, status: "SENT" },
         });
         results.sent++;
         results.details.push({ name: `${guest.firstName} ${guest.lastName}`, phone: guest.phone!, status: "Sent", channel: "WHATSAPP" });
@@ -240,7 +242,7 @@ export async function sendBulkMessages(opts: {
           err instanceof Error ? err.message : String(err)
         );
         await prisma.outboundMessage.create({
-          data: { sentBy, phone: guest.phone!, body, channel: "WHATSAPP", status: "FAILED" },
+          data: { sentBy, eventId: opts.eventId, phone: guest.phone!, body, channel: "WHATSAPP", status: "FAILED" },
         });
         results.failed++;
         results.details.push({ name: `${guest.firstName} ${guest.lastName}`, phone: guest.phone!, status: "Failed", channel: "WHATSAPP" });
@@ -301,6 +303,7 @@ export async function resendMessage(eventId: string, messageId: string, sentBy: 
     await prisma.outboundMessage.create({
       data: {
         sentBy,
+        eventId,
         phone: guest.phone,
         body: personalizeMessage,
         channel: "SMS",
