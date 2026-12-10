@@ -307,7 +307,6 @@ export async function generateCards(
         failedGuestIds.push(guest.id);
         continue;
       }
-      const fields = normalizeFields(template.fields);
 
       // Ensure QR image exists — auto-generate if missing
       let qrImageUrl = guest.qrImageUrl;
@@ -322,6 +321,40 @@ export async function generateCards(
       const metadata = await sharp(templateImage).metadata();
       const width = metadata.width ?? 1;
       const height = metadata.height ?? 1;
+      const normalizedFields = normalizeFields(template.fields);
+      const fields = normalizedFields.some((field) => field.type === "text" && field.sourceColumn === "fullName")
+        ? normalizedFields.map((field) => field.type === "text" && field.sourceColumn === "fullName"
+          ? {
+              ...field,
+              sourceColumn: "fullName",
+              text: "{{fullName}}",
+              fallback: "Guest",
+              fontFamily: "Arial",
+              fontSize: Math.max(field.fontSize ?? 74, 74),
+              fontWeight: 700,
+              color: field.color && field.color !== "transparent" ? field.color : "#ffffff",
+              align: "center" as const,
+            }
+          : field)
+        : normalizedFields.concat([{
+            id: "guest-name-fallback",
+            type: "text" as const,
+            x: width * 0.1,
+            y: height * 0.1,
+            w: width * 0.8,
+            h: Math.max(100, height * 0.12),
+            sourceColumn: "fullName",
+            text: "{{fullName}}",
+            fallback: "Guest",
+            fontFamily: "Arial",
+            fontSize: Math.max(74, Math.round(width * 0.055)),
+            fontWeight: 700,
+            color: "#ffffff",
+            align: "center" as const,
+            lineHeight: 1.2,
+            padding: 8,
+            backgroundColor: "transparent",
+          }]);
       const textFields: string[] = [];
       const flushTextFields = () => {
         if (!textFields.length) return;
