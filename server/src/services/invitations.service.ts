@@ -238,17 +238,16 @@ function textFieldSvg(field: CardField, value: string, width: number, height: nu
   const textX = align === "left" ? x + padding : align === "right" ? x + w - padding : x + w / 2;
   const maxCharacters = Math.max(1, Math.floor((w - padding * 2) / (fontSize * 0.58)));
   const lines = wrapText(value, maxCharacters);
-  const totalHeight = lines.length * fontSize * lineHeight;
-  let baseline = y + Math.max(padding, (h - totalHeight) / 2);
   const cx = x + w / 2;
   const cy = y + h / 2;
   const rotation = Number.isFinite(field.rotation) ? field.rotation ?? 0 : 0;
   const backgroundRect = background === "transparent"
     ? ""
     : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>`;
-  const textLines = lines.map((line) => {
-    const item = `<text x="${textX}" y="${baseline + fontSize}" text-anchor="${textAnchor}" font-family="${escapeXml(field.fontFamily ?? "Arial")},sans-serif" font-size="${fontSize}" font-weight="${field.fontWeight ?? 400}" font-style="${field.fontStyle ?? "normal"}" letter-spacing="${field.letterSpacing ?? 0}" fill="${color}">${escapeXml(line)}</text>`;
-    baseline += fontSize * lineHeight;
+  const textLines = lines.map((line, index) => {
+    const textY = cy + (index - (lines.length - 1) / 2) * fontSize * lineHeight;
+    const fontFamily = field.sourceColumn === "fullName" ? "Arial" : (field.fontFamily ?? "Arial");
+    const item = `<text x="${textX}" y="${textY}" dominant-baseline="middle" text-anchor="${textAnchor}" font-family="${escapeXml(fontFamily)},sans-serif" font-size="${fontSize}" font-weight="${field.fontWeight ?? 700}" font-style="${field.fontStyle ?? "normal"}" letter-spacing="${field.letterSpacing ?? 0}" fill="${color}">${escapeXml(line)}</text>`;
     return item;
   }).join("");
 
