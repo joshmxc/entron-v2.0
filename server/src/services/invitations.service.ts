@@ -333,34 +333,27 @@ export async function generateCards(
       const width = metadata.width ?? 1;
       const height = metadata.height ?? 1;
       const normalizedFields = normalizeFields(template.fields);
-      const fields = normalizedFields.some((field) => field.type === "text" && field.sourceColumn === "fullName")
-        ? normalizedFields.map((field) => field.type === "text" && field.sourceColumn === "fullName"
-          ? {
-              ...field,
-              sourceColumn: "fullName",
-              text: "{{fullName}}",
-              fallback: "Guest",
-            }
-          : field)
-        : normalizedFields.concat([{
-            id: "guest-name-fallback",
-            type: "text" as const,
-            x: width * 0.1,
-            y: height * 0.1,
-            w: width * 0.8,
-            h: Math.max(100, height * 0.12),
-            sourceColumn: "fullName",
-            text: "{{fullName}}",
-            fallback: "Guest",
-            fontFamily: "Arial",
-            fontSize: Math.max(74, Math.round(width * 0.055)),
-            fontWeight: 700,
-            color: "#ffffff",
-            align: "center" as const,
-            lineHeight: 1.2,
-            padding: 8,
-            backgroundColor: "transparent",
-          }]);
+      const fields = normalizedFields
+        .filter((field) => !(field.type === "text" && field.sourceColumn === "fullName"))
+        .concat([{
+          id: "guest-name-overlay",
+          type: "text" as const,
+          x: Math.round(width * 0.08),
+          y: Math.round(height * 0.16),
+          w: Math.round(width * 0.84),
+          h: Math.round(height * 0.14),
+          sourceColumn: "fullName",
+          text: "{{fullName}}",
+          fallback: "Guest",
+          fontFamily: "Arial",
+          fontSize: Math.max(96, Math.round(width * 0.075)),
+          fontWeight: 700,
+          color: "#ffffff",
+          align: "center" as const,
+          lineHeight: 1.1,
+          padding: 12,
+          backgroundColor: "transparent",
+        }]);
       const textFields: string[] = [];
       const flushTextFields = () => {
         if (!textFields.length) return;
