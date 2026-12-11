@@ -370,6 +370,20 @@ export async function generateCards(
           const textValue = field.sourceColumn === "fullName"
             ? `${guest.firstName || ""} ${guest.lastName || ""}`.trim() || "Guest"
             : textForField(field, guest, event);
+          if (field.sourceColumn === "fullName") {
+            const nameSvg = Buffer.from(
+              `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+                <text x="${width / 2}" y="${Math.round(height * 0.22)}"
+                  text-anchor="middle" dominant-baseline="middle"
+                  font-family="Arial, Liberation Sans, sans-serif"
+                  font-size="${Math.max(96, Math.round(width * 0.075))}"
+                  font-weight="700" fill="#ffffff">${escapeXml(textValue)}</text>
+              </svg>`
+            );
+            const nameBuffer = await sharp(nameSvg).png().toBuffer();
+            composites.push({ input: nameBuffer, left: 0, top: 0 });
+            continue;
+          }
           textFields.push(textFieldSvg(field, textValue, width, height).toString());
           continue;
         }
