@@ -789,7 +789,7 @@ export default function CardDesignStudio({ params }: { params: Promise<{ eventId
   };
 
   return (
-    <div className="min-h-full space-y-6 bg-[radial-gradient(circle_at_top_left,rgba(194,140,50,0.05),transparent_36%),radial-gradient(circle_at_bottom_right,rgba(92,128,97,0.06),transparent_36%)] text-stone-800">
+    <div className="card-design-studio min-h-full space-y-6 bg-[radial-gradient(circle_at_top_left,rgba(194,140,50,0.05),transparent_36%),radial-gradient(circle_at_bottom_right,rgba(92,128,97,0.06),transparent_36%)] text-stone-800">
       <header className="flex items-center gap-3">
         <Link href={`/events/${eventId}`} className="rounded-full p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700" aria-label="Back to event">
           <ArrowLeft className="h-5 w-5" />
