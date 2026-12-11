@@ -223,7 +223,72 @@ function wrapText(text: string, maxCharacters: number): string[] {
   return lines;
 }
 
+const PIXEL_FONT: Record<string, string[]> = {
+  "A": ["01110","10001","10001","11111","10001","10001","10001"],
+  "B": ["11110","10001","10001","11110","10001","10001","11110"],
+  "C": ["01111","10000","10000","10000","10000","10000","01111"],
+  "D": ["11110","10001","10001","10001","10001","10001","11110"],
+  "E": ["11111","10000","10000","11110","10000","10000","11111"],
+  "F": ["11111","10000","10000","11110","10000","10000","10000"],
+  "G": ["01111","10000","10000","10111","10001","10001","01111"],
+  "H": ["10001","10001","10001","11111","10001","10001","10001"],
+  "I": ["11111","00100","00100","00100","00100","00100","11111"],
+  "J": ["00111","00010","00010","00010","10010","10010","01100"],
+  "K": ["10001","10010","10100","11000","10100","10010","10001"],
+  "L": ["10000","10000","10000","10000","10000","10000","11111"],
+  "M": ["10001","11011","10101","10101","10001","10001","10001"],
+  "N": ["10001","11001","11001","10101","10011","10011","10001"],
+  "O": ["01110","10001","10001","10001","10001","10001","01110"],
+  "P": ["11110","10001","10001","11110","10000","10000","10000"],
+  "Q": ["01110","10001","10001","10001","10101","10010","01101"],
+  "R": ["11110","10001","10001","11110","10100","10010","10001"],
+  "S": ["01111","10000","10000","01110","00001","00001","11110"],
+  "T": ["11111","00100","00100","00100","00100","00100","00100"],
+  "U": ["10001","10001","10001","10001","10001","10001","01110"],
+  "V": ["10001","10001","10001","10001","10001","01010","00100"],
+  "W": ["10001","10001","10001","10101","10101","11011","10001"],
+  "X": ["10001","10001","01010","00100","01010","10001","10001"],
+  "Y": ["10001","10001","01010","00100","00100","00100","00100"],
+  "Z": ["11111","00001","00010","00100","01000","10000","11111"],
+  " ": ["00000","00000","00000","00000","00000","00000","00000"],
+};
+
+function pixelNameSvg(value: string, field: CardField, color: string): string {
+  const normalized = value.trim().toUpperCase();
+  if (!normalized) return "";
+  const chars = [...normalized].filter((char) => PIXEL_FONT[char]);
+  const pixelSize = Math.max(3, Math.round(Math.min(field.w / (chars.length * 6 + 2), field.h / 9)));
+  const textWidth = chars.length * 6 * pixelSize;
+  const textHeight = 7 * pixelSize;
+  const cx = field.x + field.w / 2;
+  const cy = field.y + field.h / 2;
+  const startX = cx - textWidth / 2;
+  const startY = cy - textHeight / 2;
+  const rects: string[] = [];
+  let charIndex = 0;
+  for (const char of chars) {
+    const pattern = PIXEL_FONT[char];
+    pattern.forEach((row, rowIndex) => {
+      [...row].forEach((pixel, columnIndex) => {
+        if (pixel === "1") {
+          rects.push(`<rect x="${Math.round(startX + charIndex * 6 * pixelSize + columnIndex * pixelSize)}" y="${Math.round(startY + rowIndex * pixelSize)}" width="${pixelSize}" height="${pixelSize}" fill="${color}"/>`);
+        }
+      });
+    });
+    charIndex++;
+  }
+  return rects.join("");
+}
+
 function textFieldSvg(field: CardField, value: string, width: number, height: number): Buffer {
+  if (field.sourceColumn === "fullName") {
+    const color = safeColor(field.color, "#ffffff");
+    const cx = field.x + field.w / 2;
+    const cy = field.y + field.h / 2;
+    const rotation = Number.isFinite(field.rotation) ? field.rotation ?? 0 : 0;
+    const pixels = pixelNameSvg(value, field, color);
+    return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g transform="rotate(${rotation} ${cx} ${cy})">${pixels}</g></svg>`);
+  }
   const x = Number.isFinite(field.x) ? field.x : 0;
   const y = Number.isFinite(field.y) ? field.y : 0;
   const w = Math.max(1, Number.isFinite(field.w) ? field.w : 1);
@@ -329,11 +394,11 @@ export async function generateCards(
               sourceColumn: "fullName",
               text: "{{fullName}}",
               fallback: "Guest",
-            y: Math.round(height * 0.18),
-            h: Math.max(180, Math.round(height * 0.18)),
+            y: Math.round(height * 0.14),
+            h: Math.max(190, Math.round(height * 0.20)),
             w: Math.round(width * 0.84),
             x: Math.round(width * 0.08),
-            fontFamily: "DejaVu Sans",
+            fontFamily: "pixel",
             fontSize: Math.max(field.fontSize ?? 140, 140),
               fontWeight: 700,
               color: field.color && field.color !== "transparent" ? field.color : "#ffffff",
