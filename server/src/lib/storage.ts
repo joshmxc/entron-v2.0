@@ -94,6 +94,17 @@ export function publicFileUrl(objectPath: string): string {
 }
 
 export async function readStoredFile(reference: string, bucket: StorageBucket): Promise<Buffer> {
+  if (/^https?:\/\//i.test(reference)) {
+    const response = await fetch(reference);
+    if (!response.ok) {
+      throw new Error(`Could not download public stored file: ${response.status} ${response.statusText}`);
+    }
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length > 20 * 1024 * 1024) {
+      throw new Error("Stored file exceeds 20 MB");
+    }
+    return buffer;
+  }
   if (config.storage.type === "local") {
     const objectPath = objectPathFromReference(reference, bucket);
     const fullPath = isLegacyAbsolutePath(reference)
