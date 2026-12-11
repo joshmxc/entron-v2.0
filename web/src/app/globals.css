@@ -4,6 +4,7 @@
 
 /* Card Design studio palette (matches the wedding invitation design system) */
 .card-design-studio {
+  background: #fdfbf7 !important;
   --card-bg: #fdfbf7;
   --card-surface: #faf9f7;
   --card-border: #e4e1d9;
@@ -13,6 +14,26 @@
   --card-sage-soft: #f2f5f1;
   --card-gold: #c28c32;
   color: var(--card-text);
+}
+
+.card-design-studio [class*="bg-slate"],
+.card-design-studio [class*="bg-entron-dark"] {
+  background-color: #fdfbf7 !important;
+}
+
+.card-design-studio [class*="text-slate"] {
+  color: #332f2a !important;
+}
+
+.card-design-studio [class*="text-slate"][class*="text-slate-400"],
+.card-design-studio [class*="text-slate"][class*="text-slate-500"],
+.card-design-studio [class*="text-slate"][class*="text-slate-600"] {
+  color: #837e74 !important;
+}
+
+.card-design-studio [class*="border-slate"],
+.card-design-studio [class*="border-entron-dark"] {
+  border-color: #e4e1d9 !important;
 }
 
 .card-design-studio .card,
