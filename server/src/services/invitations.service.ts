@@ -220,6 +220,12 @@ function textForField(field: CardField, guest: CardGuest, event: {
   );
 }
 
+export function resolveCardGuestName(firstName: string | null | undefined, lastName: string | null | undefined): string {
+  const name = `${firstName || ""} ${lastName || ""}`.trim();
+  if (!name) throw new Error("Guest card cannot render without a first or last name");
+  return name;
+}
+
 function escapeXml(str: string) {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
@@ -256,6 +262,44 @@ function wrapText(text: string, maxCharacters: number): string[] {
     lines.push(line);
   }
   return lines;
+}
+
+async function countVisiblePixels(buffer: Buffer): Promise<number> {
+  const { data, info } = await sharp(buffer)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let visible = 0;
+  for (let index = 3; index < data.length; index += info.channels) {
+    if (data[index] > 16) visible++;
+  }
+  return visible;
+}
+
+async function countDifferentPixels(
+  before: Buffer,
+  after: Buffer,
+  left: number,
+  top: number,
+  width: number,
+  height: number
+): Promise<number> {
+  const [beforeRaw, afterRaw] = await Promise.all([
+    sharp(before).extract({ left, top, width, height }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+    sharp(after).extract({ left, top, width, height }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+  ]);
+  if (beforeRaw.info.width !== afterRaw.info.width || beforeRaw.info.height !== afterRaw.info.height) {
+    throw new Error("Card verification dimensions do not match");
+  }
+  let different = 0;
+  for (let index = 0; index < beforeRaw.data.length; index += beforeRaw.info.channels) {
+    const delta =
+      Math.abs(beforeRaw.data[index] - afterRaw.data[index])
+      + Math.abs(beforeRaw.data[index + 1] - afterRaw.data[index + 1])
+      + Math.abs(beforeRaw.data[index + 2] - afterRaw.data[index + 2]);
+    if (delta > 24) different++;
+  }
+  return different;
 }
 
 function textFieldSvg(field: CardField, value: string, width: number, height: number): Buffer {
@@ -377,17 +421,23 @@ export async function generateCards(
         && !isPlaceholderTextField(field)
         && field.sourceColumn !== "fullName"
       );
-      const nameField = normalizedFields.find((field) =>
+      const nameFields = normalizedFields.filter((field) =>
         field.type === "text"
         && field.sourceColumn === "fullName"
         && !isPlaceholderTextField(field)
-      ) ?? normalizedFields.find((field) =>
+      );
+      const inferredNameFields = nameFields.length ? [] : normalizedFields.filter((field) =>
         field.type === "text"
         && (
           /guest\s*(name|full\s*name)|full\s*name/i.test(field.label ?? "")
           || /guest\s*(name|full\s*name)|full\s*name/i.test(field.text ?? "")
         )
       );
+      const nameFieldCandidates = nameFields.length ? nameFields : inferredNameFields;
+      if (nameFieldCandidates.length !== 1) {
+        throw new Error("Template pre-flight failed: exactly one fullName text layer is required");
+      }
+      const nameField = nameFieldCandidates[0];
       if (!nameField) {
         throw new Error("Template pre-flight failed: an explicit fullName text layer is required");
       }
@@ -406,7 +456,7 @@ export async function generateCards(
       }
 
       if (nameField) {
-        const guestName = `${guest.firstName || ""} ${guest.lastName || ""}`.trim() || "Guest";
+        const guestName = resolveCardGuestName(guest.firstName, guest.lastName);
         const x = nameField.x;
         const y = nameField.y;
         const w = Math.max(1, nameField.w);
@@ -430,8 +480,13 @@ export async function generateCards(
             </g>
           </svg>`
         );
+        const nameOverlay = await sharp(nameSvg).png().toBuffer();
+        const visibleNamePixels = await countVisiblePixels(nameOverlay);
+        if (visibleNamePixels < 20) {
+          throw new Error(`Card verification failed: guest name rendered no visible pixels for ${guest.id}`);
+        }
         composites.push({
-          input: await sharp(nameSvg).png().toBuffer(),
+          input: nameOverlay,
           left: 0,
           top: 0,
         });
@@ -463,6 +518,21 @@ export async function generateCards(
       }
 
       const cardImage = await sharp(templateImage).composite(composites).jpeg({ quality: 92 }).toBuffer();
+      const verifyX = Math.max(0, Math.min(width - 1, Math.floor(nameField.x)));
+      const verifyY = Math.max(0, Math.min(height - 1, Math.floor(nameField.y)));
+      const verifyW = Math.max(1, Math.min(width - verifyX, Math.floor(nameField.w)));
+      const verifyH = Math.max(1, Math.min(height - verifyY, Math.floor(nameField.h)));
+      const changedNamePixels = await countDifferentPixels(
+        templateImage,
+        cardImage,
+        verifyX,
+        verifyY,
+        verifyW,
+        verifyH
+      );
+      if (changedNamePixels < 20) {
+        throw new Error(`Card verification failed: final guest name region has no visible changes for ${guest.id}`);
+      }
 
       const cardUrl = await storeFile("public", `invitations/${eventId}/${guest.id}.jpg`, cardImage, "image/jpeg");
       // Find existing invitation for this guest, then update or create

@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { WELCOME_SMS_DELAY_MS, buildWelcomeSms } from "../services/scans.service";
-
-function resolveGuestName(firstName: string, lastName: string) {
-  return `${firstName || ""} ${lastName || ""}`.trim() || "Guest";
-}
+import { resolveCardGuestName } from "../services/invitations.service";
 
 describe("generated card guest name", () => {
   it("renders Mr Josh for firstName and lastName", () => {
-    expect(resolveGuestName("Mr", "Josh")).toBe("Mr Josh");
+    expect(resolveCardGuestName("Mr", "Josh")).toBe("Mr Josh");
   });
 
-  it("uses a safe fallback when name fields are empty", () => {
-    expect(resolveGuestName("", "")).toBe("Guest");
+  it("rejects a guest with no name instead of rendering a fallback", () => {
+    expect(() => resolveCardGuestName("", "")).toThrow(/without a first or last name/);
   });
 });
 
