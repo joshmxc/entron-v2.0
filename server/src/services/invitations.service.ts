@@ -128,6 +128,12 @@ function normalizeFields(value: unknown): CardField[] {
   return [];
 }
 
+function isPlaceholderTextField(field: CardField): boolean {
+  if (field.type !== "text") return false;
+  const text = (field.text ?? "").trim().toLowerCase();
+  return text === "" || text === "add text" || text === "guest name";
+}
+
 type CardGuest = {
   firstName: string;
   lastName: string;
@@ -333,7 +339,12 @@ export async function generateCards(
       const width = metadata.width ?? 1;
       const height = metadata.height ?? 1;
       const normalizedFields = normalizeFields(template.fields);
-      const fields = normalizedFields
+      const realFields = normalizedFields.filter((field) =>
+        field.type !== "text"
+        || (!isPlaceholderTextField(field) && !!field.sourceColumn)
+        || (!!field.text && !isPlaceholderTextField(field))
+      );
+      const fields = realFields
         .filter((field) => !(field.type === "text" && field.sourceColumn === "fullName"))
         .concat([{
           id: "guest-name-overlay",
@@ -373,7 +384,7 @@ export async function generateCards(
           if (field.sourceColumn === "fullName") {
             const nameSvg = Buffer.from(
               `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-                <text x="${width / 2}" y="${Math.round(height * 0.22)}"
+                <text x="${width / 2}" y="${Math.round(height * 0.21)}"
                   text-anchor="middle" dominant-baseline="middle"
                   font-family="Arial, Liberation Sans, sans-serif"
                   font-size="${Math.max(96, Math.round(width * 0.075))}"
