@@ -256,7 +256,7 @@ function textFieldSvg(field: CardField, value: string, width: number, height: nu
     ? ""
     : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>`;
   const textLines = lines.map((line, index) => {
-    const textY = cy + (index - (lines.length - 1) / 2) * fontSize * lineHeight;
+    const textY = y + padding + fontSize + index * fontSize * lineHeight;
     const fontFamily = resolveServerFont(field.fontFamily);
     const item = `<text x="${textX}" y="${textY}" dominant-baseline="middle" text-anchor="${textAnchor}" xml:space="preserve" font-family="${escapeXml(fontFamily)}" font-size="${fontSize}" font-weight="${field.fontWeight ?? 400}" font-style="${field.fontStyle ?? "normal"}" letter-spacing="${field.letterSpacing ?? 0}" fill="${color}">${escapeXml(line)}</text>`;
     return item;
