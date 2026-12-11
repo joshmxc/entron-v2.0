@@ -338,10 +338,10 @@ export async function generateCards(
         .concat([{
           id: "guest-name-overlay",
           type: "text" as const,
-          x: Math.round(width * 0.08),
-          y: Math.round(height * 0.16),
-          w: Math.round(width * 0.84),
-          h: Math.round(height * 0.14),
+          x: 0,
+          y: Math.round(height * 0.19),
+          w: width,
+          h: Math.round(height * 0.12),
           sourceColumn: "fullName",
           text: "{{fullName}}",
           fallback: "Guest",
@@ -351,7 +351,7 @@ export async function generateCards(
           color: "#ffffff",
           align: "center" as const,
           lineHeight: 1.1,
-          padding: 12,
+          padding: 0,
           backgroundColor: "transparent",
         }]);
       const textFields: string[] = [];
