@@ -55,6 +55,10 @@ interface DesignField {
   y: number;
   w: number;
   h: number;
+  nx?: number;
+  ny?: number;
+  nw?: number;
+  nh?: number;
   rotation: number;
   label: string;
   sourceColumn: string | null;
@@ -169,6 +173,15 @@ function makeDefaultFields(width: number, height: number): DesignField[] {
 function normalizeFields(value: unknown, width: number, height: number): DesignField[] {
   if (Array.isArray(value)) {
     return (value as DesignField[]).map((field) => {
+      if (Number.isFinite(field.nx) && Number.isFinite(field.ny) && Number.isFinite(field.nw) && Number.isFinite(field.nh)) {
+        return {
+          ...field,
+          x: field.nx! * width,
+          y: field.ny! * height,
+          w: field.nw! * width,
+          h: field.nh! * height,
+        };
+      }
       if (field.type !== "text" || field.sourceColumn) return field;
       const text = typeof field.text === "string" ? field.text : "";
       if (/guest\s*(name|fullname)|full\s*name/i.test(text) || text === "{{guest.fullName}}" || text === "{{fullName}}") {
@@ -206,6 +219,21 @@ function normalizeFields(value: unknown, width: number, height: number): DesignF
     return fields.length ? fields : makeDefaultFields(width, height);
   }
   return makeDefaultFields(width, height);
+}
+
+function fieldsForStorage(fields: DesignField[], width: number, height: number): DesignField[] {
+  if (!width || !height) return fields;
+  return fields.map(({ x, y, w, h, ...field }) => ({
+    ...field,
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+    nx: Math.max(0, Math.min(1, x / width)),
+    ny: Math.max(0, Math.min(1, y / height)),
+    nw: Math.max(0, Math.min(1, w / width)),
+    nh: Math.max(0, Math.min(1, h / height)),
+  }));
 }
 
 function fieldValue(key: string, guest: EventGuest | undefined, event: EventInfo | undefined): string {
@@ -503,9 +531,10 @@ export default function CardDesignStudio({ params }: { params: Promise<{ eventId
       if (pendingFile) {
         const endpoint = `/events/${eventId}/invitations/templates`;
         const storagePath = await uploadWithSignedUrl(`${endpoint}/upload-url`, pendingFile);
+        const storedFields = fieldsForStorage(fields, imageDimensions.width, imageDimensions.height);
         const payload = {
           name: templateName.trim() || pendingFile.name,
-          fields,
+          fields: storedFields,
           cardType: cardType || null,
           ...(template ? { templateId: template.id } : {}),
         };
@@ -520,7 +549,7 @@ export default function CardDesignStudio({ params }: { params: Promise<{ eventId
           const form = new FormData();
           form.append("file", pendingFile);
           form.append("name", payload.name);
-          form.append("fields", JSON.stringify(fields));
+          form.append("fields", JSON.stringify(storedFields));
           if (cardType) form.append("cardType", cardType);
           if (template) form.append("templateId", template.id);
           response = await api.post(endpoint, form);
@@ -530,9 +559,10 @@ export default function CardDesignStudio({ params }: { params: Promise<{ eventId
         setImageUrl(response.data.data.fileUrl);
         setFields(normalizeFields(response.data.data.fields, imageDimensions.width, imageDimensions.height));
       } else if (template) {
+        const storedFields = fieldsForStorage(fields, imageDimensions.width, imageDimensions.height);
         const response = await api.patch(`/events/${eventId}/invitations/templates/${template.id}`, {
           name: templateName.trim() || template.name,
-          fields,
+          fields: storedFields,
           cardType: cardType || null,
         });
         setFields(normalizeFields(response.data.data.fields, imageDimensions.width, imageDimensions.height));
@@ -759,18 +789,18 @@ export default function CardDesignStudio({ params }: { params: Promise<{ eventId
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-h-full space-y-6 bg-[radial-gradient(circle_at_top_left,rgba(194,140,50,0.05),transparent_36%),radial-gradient(circle_at_bottom_right,rgba(92,128,97,0.06),transparent_36%)] text-stone-800">
       <header className="flex items-center gap-3">
-        <Link href={`/events/${eventId}`} className="text-slate-400 hover:text-slate-100" aria-label="Back to event">
+        <Link href={`/events/${eventId}`} className="rounded-full p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700" aria-label="Back to event">
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="page-title flex items-center gap-2"><Palette className="h-5 w-5 text-purple-400" />Card Design</h1>
-          <p className="truncate text-sm text-slate-400">{event?.name ?? "Loading event..."}</p>
+          <h1 className="flex items-center gap-2 font-serif text-2xl font-semibold text-stone-800"><Palette className="h-5 w-5 text-sage-600" />Card Design</h1>
+          <p className="truncate text-sm text-stone-500">{event?.name ?? "Loading event..."}</p>
         </div>
       </header>
 
-      <nav aria-label="Card design workflow" className="card flex items-center justify-between gap-2 overflow-x-auto px-4 py-3 sm:px-6">
+      <nav aria-label="Card design workflow" className="flex items-center justify-between gap-2 overflow-x-auto rounded-2xl border border-stone-100 bg-white/85 px-4 py-3 shadow-[0_8px_24px_-8px_rgba(31,28,24,0.12)] backdrop-blur sm:px-6">
         {WORKFLOW_STEPS.map((step, index) => {
           const currentIndex = WORKFLOW_STEPS.findIndex((item) => item.id === workflowStep);
           const complete = index < currentIndex;
@@ -781,16 +811,16 @@ export default function CardDesignStudio({ params }: { params: Promise<{ eventId
                 <span
                   className={`flex h-8 w-8 items-center justify-center rounded-full border text-sm font-semibold ${
                     current
-                      ? "border-entron-blue bg-entron-blue text-white"
+                      ? "border-sage-600 bg-sage-600 text-white"
                       : complete
                         ? "border-green-600 bg-green-600 text-white"
-                        : "border-entron-dark-border text-slate-400"
+                        : "border-stone-200 bg-stone-50 text-stone-400"
                   }`}
                   aria-current={current ? "step" : undefined}
                 >
                   {complete ? <Check className="h-4 w-4" /> : index + 1}
                 </span>
-                <span className={`text-xs font-medium sm:text-sm ${current ? "text-slate-100" : "text-slate-400"}`}>
+                <span className={`text-xs font-medium sm:text-sm ${current ? "text-stone-800" : "text-stone-400"}`}>
                   {step.label}
                 </span>
               </div>
@@ -808,27 +838,29 @@ export default function CardDesignStudio({ params }: { params: Promise<{ eventId
       {workflowStep === "upload" && (
         <section className="mx-auto max-w-6xl space-y-8 py-4">
           <div className="text-center">
-            <p className="mb-3 inline-flex rounded-full border border-entron-blue/20 bg-entron-blue/10 px-3 py-1 text-xs font-medium text-blue-300">
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-sage-100 bg-sage-50 px-3 py-1 text-xs font-medium text-sage-700">
               Step 1 — Upload your invitation
             </p>
-            <h2 className="text-3xl font-semibold text-slate-100 sm:text-4xl">Start with your card design</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
+            <h2 className="font-serif text-4xl font-semibold text-stone-800 sm:text-5xl">Start with your card design</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-sm text-stone-500 sm:text-base">
               Upload a card background for this event or choose one of its saved designs to personalize for each guest.
             </p>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-5">
             <div
-              className="card flex min-h-72 flex-col items-center justify-center border-2 border-dashed text-center transition hover:border-entron-blue/60 lg:col-span-3"
+              className="flex min-h-72 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-200 bg-white/70 p-6 text-center shadow-[0_12px_32px_-12px_rgba(31,28,24,0.18)] transition hover:border-sage-400 hover:bg-sage-50/30 lg:col-span-3"
               onDragOver={(event) => event.preventDefault()}
               onDrop={onUploadStepDrop}
             >
-              <ImagePlus className="mb-4 h-12 w-12 text-entron-blue" />
-              <h3 className="font-semibold text-slate-100">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-100 text-sage-500">
+                <ImagePlus className="h-8 w-8" />
+              </div>
+              <h3 className="font-medium text-stone-700">
                 {imageLoading ? "Reading your card..." : "Drop your card here, or browse"}
               </h3>
-              <p className="mt-2 text-sm text-slate-400">JPG, PNG, or WebP · up to 20 MB</p>
-              <label className="btn-primary mt-5 cursor-pointer text-sm">
+              <p className="mt-2 text-xs text-stone-400">JPG, PNG, or WebP · up to 20 MB</p>
+              <label className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sage-600 px-4 py-2.5 text-sm font-medium text-white shadow-soft transition hover:bg-sage-700">
                 {imageLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                 Choose card image
                 <input

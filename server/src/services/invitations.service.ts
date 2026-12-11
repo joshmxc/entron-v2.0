@@ -12,6 +12,10 @@ type CardField = {
   y: number;
   w: number;
   h: number;
+  nx?: number;
+  ny?: number;
+  nw?: number;
+  nh?: number;
   rotation?: number;
   label?: string;
   sourceColumn?: string | null;
@@ -110,9 +114,18 @@ function legacyFieldsToDesign(fields: Record<string, unknown>): CardField[] {
   ];
 }
 
-function normalizeFields(value: unknown): CardField[] {
+function normalizeFields(value: unknown, width: number, height: number): CardField[] {
   if (Array.isArray(value)) {
     return (value as CardField[]).map((field) => {
+      if (Number.isFinite(field.nx) && Number.isFinite(field.ny) && Number.isFinite(field.nw) && Number.isFinite(field.nh)) {
+        return {
+          ...field,
+          x: Math.max(0, field.nx! * width),
+          y: Math.max(0, field.ny! * height),
+          w: Math.max(1, field.nw! * width),
+          h: Math.max(1, field.nh! * height),
+        };
+      }
       if (field.type !== "text") return field;
       if (field.sourceColumn) {
         return field;
@@ -245,24 +258,38 @@ function textFieldSvg(field: CardField, value: string, width: number, height: nu
   const y = Number.isFinite(field.y) ? field.y : 0;
   const w = Math.max(1, Number.isFinite(field.w) ? field.w : 1);
   const h = Math.max(1, Number.isFinite(field.h) ? field.h : 1);
-  const fontSize = Math.max(1, Math.min(400, field.fontSize ?? 40));
   const lineHeight = Math.max(1, Math.min(3, field.lineHeight ?? 1.3));
   const padding = Math.max(0, field.padding ?? 8);
+  const availableWidth = Math.max(1, w - padding * 2);
+  const availableHeight = Math.max(1, h - padding * 2);
+  let fontSize = Math.max(1, Math.min(400, field.fontSize ?? 40));
+  let maxCharacters = Math.max(1, Math.floor(availableWidth / (fontSize * 0.58)));
+  let lines = wrapText(value, maxCharacters);
+  const estimatedWidth = (text: string) =>
+    Array.from(text).reduce((sum, char) => sum + (char === " " ? fontSize * 0.34 : fontSize * 0.58), 0);
+  while (fontSize > 8 && (
+    lines.length * fontSize * lineHeight > availableHeight
+    || lines.some((line) => estimatedWidth(line) > availableWidth)
+  )) {
+    fontSize -= 0.5;
+    maxCharacters = Math.max(1, Math.floor(availableWidth / (fontSize * 0.58)));
+    lines = wrapText(value, maxCharacters);
+  }
   const color = safeColor(field.color, "#332F2A");
   const background = safeColor(field.backgroundColor, "transparent");
   const align = field.align ?? "center";
   const textAnchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
   const textX = align === "left" ? x + padding : align === "right" ? x + w - padding : x + w / 2;
-  const maxCharacters = Math.max(1, Math.floor((w - padding * 2) / (fontSize * 0.58)));
-  const lines = wrapText(value, maxCharacters);
   const cx = x + w / 2;
   const cy = y + h / 2;
   const rotation = Number.isFinite(field.rotation) ? field.rotation ?? 0 : 0;
   const backgroundRect = background === "transparent"
     ? ""
     : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>`;
+  const totalTextHeight = lines.length * fontSize * lineHeight;
+  const firstLineY = cy - (totalTextHeight - fontSize * lineHeight) / 2;
   const textLines = lines.map((line, index) => {
-    const textY = y + padding + fontSize + index * fontSize * lineHeight;
+    const textY = firstLineY + index * fontSize * lineHeight;
     const fontFamily = resolveServerFont(field.fontFamily);
     const item = `<text x="${textX}" y="${textY}" dominant-baseline="middle" text-anchor="${textAnchor}" xml:space="preserve" font-family="${escapeXml(fontFamily)}" font-size="${fontSize}" font-weight="${field.fontWeight ?? 400}" font-style="${field.fontStyle ?? "normal"}" letter-spacing="${field.letterSpacing ?? 0}" fill="${color}">${escapeXml(line)}</text>`;
     return item;
@@ -338,71 +365,23 @@ export async function generateCards(
       const metadata = await sharp(templateImage).metadata();
       const width = metadata.width ?? 1;
       const height = metadata.height ?? 1;
-      const normalizedFields = normalizeFields(template.fields);
+      const normalizedFields = normalizeFields(template.fields, width, height);
       const qrFields = normalizedFields.filter((field) => field.type === "qr");
-      const realTextFields = normalizedFields.filter((field) =>
-        field.type === "text"
-        && !isPlaceholderTextField(field)
-        && field.sourceColumn !== "fullName"
+      const textFields = normalizedFields.filter((field) =>
+        field.type === "text" && !isPlaceholderTextField(field)
       );
-      const savedNameField = normalizedFields.find((field) =>
-        field.type === "text" && field.sourceColumn === "fullName"
-      );
-      const nameField = savedNameField
-        ? {
-            ...savedNameField,
-            fontFamily: "Arial",
-            fontSize: 96,
-            fontWeight: 700,
-            color: "#ffffff",
-            align: "center" as const,
-            lineHeight: 1.1,
-            padding: 0,
-          }
-        : {
-            id: "guest-name-overlay",
-            type: "text" as const,
-            x: Math.round(width * 0.08),
-            y: Math.round(height * 0.14),
-            w: Math.round(width * 0.84),
-            h: Math.round(height * 0.14),
-            fontFamily: "Arial",
-            fontSize: 96,
-            fontWeight: 700,
-            color: "#ffffff",
-            align: "center" as const,
-          };
-      const textFields: string[] = [];
-      const flushTextFields = () => {
-        if (!textFields.length) return;
+
+      for (const field of textFields) {
+        const value = textForField(field, guest, event).trim();
+        if (!value) continue;
         composites.push({
-          input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${textFields.join("")}</svg>`),
+          input: textFieldSvg(field, value, width, height),
           left: 0,
           top: 0,
         });
-        textFields.length = 0;
-      };
-
-      for (const field of realTextFields) {
-        textFields.push(textFieldSvg(field, textForField(field, guest, event), width, height).toString());
       }
 
-      const guestName = `${guest.firstName || ""} ${guest.lastName || ""}`.trim() || "Guest";
-      const nameSvg = Buffer.from(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-          <text x="${nameField.x + nameField.w / 2}" y="${nameField.y + nameField.h / 2}"
-            text-anchor="middle" dominant-baseline="middle"
-            font-family="Arial, Liberation Sans, sans-serif"
-            font-size="${nameField.fontSize ?? 96}" font-weight="${nameField.fontWeight ?? 700}"
-            fill="${safeColor(nameField.color, "#ffffff")}">${escapeXml(guestName)}</text>
-        </svg>`
-      );
-      composites.push({ input: await sharp(nameSvg).png().toBuffer(), left: 0, top: 0 });
-
-      flushTextFields();
       for (const field of qrFields) {
-        flushTextFields();
-
         const qrSize = Math.max(32, Math.min(1024, Math.round(Math.min(field.w, field.h))));
         const qrBuffer = await QRCode.toBuffer(guest.qrCode, {
           type: "png",
@@ -427,7 +406,6 @@ export async function generateCards(
         });
       }
 
-      flushTextFields();
       const cardImage = await sharp(templateImage).composite(composites).jpeg({ quality: 92 }).toBuffer();
 
       const cardUrl = await storeFile("public", `invitations/${eventId}/${guest.id}.jpg`, cardImage, "image/jpeg");
