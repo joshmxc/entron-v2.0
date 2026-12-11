@@ -117,24 +117,28 @@ function legacyFieldsToDesign(fields: Record<string, unknown>): CardField[] {
 function normalizeFields(value: unknown, width: number, height: number): CardField[] {
   if (Array.isArray(value)) {
     return (value as CardField[]).map((field) => {
+      let boundField = field;
+      if (field.type === "text" && !field.sourceColumn) {
+        const text = typeof field.text === "string" ? field.text : "";
+        if (
+          /guest\s*(name|fullname)|full\s*name/i.test(text)
+          || /guest\s*(name|fullname)|full\s*name/i.test(field.label ?? "")
+          || text === "{{guest.fullName}}"
+          || text === "{{fullName}}"
+        ) {
+          boundField = { ...field, sourceColumn: "fullName", text: undefined };
+        }
+      }
       if (Number.isFinite(field.nx) && Number.isFinite(field.ny) && Number.isFinite(field.nw) && Number.isFinite(field.nh)) {
         return {
-          ...field,
+          ...boundField,
           x: Math.max(0, field.nx! * width),
           y: Math.max(0, field.ny! * height),
           w: Math.max(1, field.nw! * width),
           h: Math.max(1, field.nh! * height),
         };
       }
-      if (field.type !== "text") return field;
-      if (field.sourceColumn) {
-        return field;
-      }
-      const text = typeof field.text === "string" ? field.text : "";
-      if (/guest\s*(name|fullname)|full\s*name/i.test(text) || text === "{{guest.fullName}}" || text === "{{fullName}}") {
-        return { ...field, sourceColumn: "fullName", text: undefined };
-      }
-      return field;
+      return boundField;
     });
   }
   if (value && typeof value === "object") return legacyFieldsToDesign(value as Record<string, unknown>);
@@ -426,7 +430,7 @@ export async function generateCards(
         const align = nameFieldValue.align ?? "center";
         const textAnchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
         const textX = align === "left" ? x + padding : align === "right" ? x + w - padding : cx;
-        const fontFamily = "Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif";
+        const fontFamily = "DejaVu Sans";
         const nameSvg = Buffer.from(
           `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
             <g transform="rotate(${nameFieldValue.rotation ?? 0} ${cx} ${cy})">

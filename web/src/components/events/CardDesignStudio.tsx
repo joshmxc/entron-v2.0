@@ -173,21 +173,28 @@ function makeDefaultFields(width: number, height: number): DesignField[] {
 function normalizeFields(value: unknown, width: number, height: number): DesignField[] {
   if (Array.isArray(value)) {
     return (value as DesignField[]).map((field) => {
+      let boundField = field;
+      if (field.type === "text" && !field.sourceColumn) {
+        const text = typeof field.text === "string" ? field.text : "";
+        if (
+          /guest\s*(name|fullname)|full\s*name/i.test(text)
+          || /guest\s*(name|fullname)|full\s*name/i.test(field.label ?? "")
+          || text === "{{guest.fullName}}"
+          || text === "{{fullName}}"
+        ) {
+          boundField = { ...field, sourceColumn: "fullName", text: undefined };
+        }
+      }
       if (Number.isFinite(field.nx) && Number.isFinite(field.ny) && Number.isFinite(field.nw) && Number.isFinite(field.nh)) {
         return {
-          ...field,
+          ...boundField,
           x: field.nx! * width,
           y: field.ny! * height,
           w: field.nw! * width,
           h: field.nh! * height,
         };
       }
-      if (field.type !== "text" || field.sourceColumn) return field;
-      const text = typeof field.text === "string" ? field.text : "";
-      if (/guest\s*(name|fullname)|full\s*name/i.test(text) || text === "{{guest.fullName}}" || text === "{{fullName}}") {
-        return { ...field, sourceColumn: "fullName", text: undefined };
-      }
-      return field;
+      return boundField;
     });
   }
   if (value && typeof value === "object") {
