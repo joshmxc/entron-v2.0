@@ -339,32 +339,39 @@ export async function generateCards(
       const width = metadata.width ?? 1;
       const height = metadata.height ?? 1;
       const normalizedFields = normalizeFields(template.fields);
-      const realFields = normalizedFields.filter((field) =>
-        field.type !== "text"
-        || (!isPlaceholderTextField(field) && !!field.sourceColumn)
-        || (!!field.text && !isPlaceholderTextField(field))
+      const qrFields = normalizedFields.filter((field) => field.type === "qr");
+      const realTextFields = normalizedFields.filter((field) =>
+        field.type === "text"
+        && !isPlaceholderTextField(field)
+        && field.sourceColumn !== "fullName"
       );
-      const fields = realFields
-        .filter((field) => !(field.type === "text" && field.sourceColumn === "fullName"))
-        .concat([{
-          id: "guest-name-overlay",
-          type: "text" as const,
-          x: 0,
-          y: Math.round(height * 0.19),
-          w: width,
-          h: Math.round(height * 0.12),
-          sourceColumn: "fullName",
-          text: "{{fullName}}",
-          fallback: "Guest",
-          fontFamily: "Arial",
-          fontSize: Math.max(96, Math.round(width * 0.075)),
-          fontWeight: 700,
-          color: "#ffffff",
-          align: "center" as const,
-          lineHeight: 1.1,
-          padding: 0,
-          backgroundColor: "transparent",
-        }]);
+      const savedNameField = normalizedFields.find((field) =>
+        field.type === "text" && field.sourceColumn === "fullName"
+      );
+      const nameField = savedNameField
+        ? {
+            ...savedNameField,
+            fontFamily: "Arial",
+            fontSize: 96,
+            fontWeight: 700,
+            color: "#ffffff",
+            align: "center" as const,
+            lineHeight: 1.1,
+            padding: 0,
+          }
+        : {
+            id: "guest-name-overlay",
+            type: "text" as const,
+            x: Math.round(width * 0.08),
+            y: Math.round(height * 0.14),
+            w: Math.round(width * 0.84),
+            h: Math.round(height * 0.14),
+            fontFamily: "Arial",
+            fontSize: 96,
+            fontWeight: 700,
+            color: "#ffffff",
+            align: "center" as const,
+          };
       const textFields: string[] = [];
       const flushTextFields = () => {
         if (!textFields.length) return;
@@ -376,29 +383,24 @@ export async function generateCards(
         textFields.length = 0;
       };
 
-      for (const field of fields) {
-        if (field.type === "text") {
-          const textValue = field.sourceColumn === "fullName"
-            ? `${guest.firstName || ""} ${guest.lastName || ""}`.trim() || "Guest"
-            : textForField(field, guest, event);
-          if (field.sourceColumn === "fullName") {
-            const nameSvg = Buffer.from(
-              `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-                <text x="${width / 2}" y="${Math.round(height * 0.21)}"
-                  text-anchor="middle" dominant-baseline="middle"
-                  font-family="Arial, Liberation Sans, sans-serif"
-                  font-size="${Math.max(96, Math.round(width * 0.075))}"
-                  font-weight="700" fill="#ffffff">${escapeXml(textValue)}</text>
-              </svg>`
-            );
-            const nameBuffer = await sharp(nameSvg).png().toBuffer();
-            composites.push({ input: nameBuffer, left: 0, top: 0 });
-            continue;
-          }
-          textFields.push(textFieldSvg(field, textValue, width, height).toString());
-          continue;
-        }
-        if (field.type !== "qr") continue;
+      for (const field of realTextFields) {
+        textFields.push(textFieldSvg(field, textForField(field, guest, event), width, height).toString());
+      }
+
+      const guestName = `${guest.firstName || ""} ${guest.lastName || ""}`.trim() || "Guest";
+      const nameSvg = Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+          <text x="${nameField.x + nameField.w / 2}" y="${nameField.y + nameField.h / 2}"
+            text-anchor="middle" dominant-baseline="middle"
+            font-family="Arial, Liberation Sans, sans-serif"
+            font-size="${nameField.fontSize ?? 96}" font-weight="${nameField.fontWeight ?? 700}"
+            fill="${safeColor(nameField.color, "#ffffff")}">${escapeXml(guestName)}</text>
+        </svg>`
+      );
+      composites.push({ input: await sharp(nameSvg).png().toBuffer(), left: 0, top: 0 });
+
+      flushTextFields();
+      for (const field of qrFields) {
         flushTextFields();
 
         const qrSize = Math.max(32, Math.min(1024, Math.round(Math.min(field.w, field.h))));
