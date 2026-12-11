@@ -1,9 +1,17 @@
 import { prisma } from "../lib/prisma";
-import { isNextSmsConfigured, sendSMS } from "../lib/nextsms";
+import { isNextSmsConfigured } from "../lib/nextsms";
 import { ScanPayload, ScanResult } from "../types";
+import { randomUUID } from "crypto";
 
-const WELCOME_SMS_DELAY_MS = 15_000;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const WELCOME_SMS_DELAY_MS = 60_000;
+
+export function buildWelcomeSms(guestName: string, eventName: string): string {
+  return [
+    `Karibu, ${guestName}.`,
+    `Tunafurahi kuwa nawe kwenye ${eventName}. Uthibitisho wa kuingia umekamilika. Tunakutakia wakati Mwema.`,
+    "Karibu sana.",
+  ].join("\n");
+}
 
 export async function processScan(
   payload: ScanPayload,
@@ -145,12 +153,31 @@ export async function processScan(
         originalTimestamp: payload.offlineTimestamp ? new Date(payload.offlineTimestamp) : undefined,
       },
     });
-    const welcomeSmsClaimed = !!guest.phone && isNextSmsConfigured()
-      ? (await tx.guest.updateMany({
-          where: { id: guest.id, welcomeSmsAttemptedAt: null },
-          data: { welcomeSmsAttemptedAt: new Date() },
-        })).count === 1
-      : false;
+    let welcomeSmsClaimed = false;
+    if (!!guest.phone && isNextSmsConfigured()) {
+      const claimed = await tx.guest.updateMany({
+        where: { id: guest.id, welcomeSmsAttemptedAt: null },
+        data: { welcomeSmsAttemptedAt: new Date() },
+      });
+      if (claimed.count === 1) {
+        await tx.scheduledMessage.create({
+          data: {
+            eventId: guest.eventId,
+            sentBy: staffId,
+            guestIds: [guest.id],
+            message: buildWelcomeSms(
+              `${guest.firstName} ${guest.lastName}`.trim(),
+              guest.event.name
+            ),
+            channel: "SMS",
+            senderId: "Entroncards",
+            scheduledAt: new Date(Date.now() + WELCOME_SMS_DELAY_MS),
+            idempotencyKey: `welcome-sms:${guest.id}:${randomUUID()}`,
+          },
+        });
+        welcomeSmsClaimed = true;
+      }
+    }
     return {
       admissionsUsed: updatedGuests[0].admissions_used,
       welcomeSmsClaimed,
@@ -176,31 +203,7 @@ export async function processScan(
   }
 
   if (welcomeSmsClaimed && guest.phone) {
-    const guestName = `${guest.firstName} ${guest.lastName}`.trim();
-    const body =
-      `Karibu, ${guestName}.\n` +
-      `Tunafurahi kuwa nawe kwenye ${guest.event.name}.\n` +
-      `Uthibitisho wa kuingia umekamilika. Tunakutakia wakati Mwema.\n` +
-      `Karibu sana.`;
-    try {
-      await sleep(WELCOME_SMS_DELAY_MS);
-      const sms = await sendSMS(guest.phone, body, "HARUSI");
-      await prisma.outboundMessage.create({
-        data: {
-          sentBy: staffId,
-          phone: guest.phone,
-          body,
-          channel: "SMS",
-          externalId: sms.messageId || null,
-          status: sms.status === "SENT" ? "SENT" : "FAILED",
-        },
-      });
-      if (sms.status !== "SENT") {
-        console.error(`[Scan] Welcome SMS was not sent for guest ${guest.id}: ${sms.error ?? sms.status}`);
-      }
-    } catch (err) {
-      console.error(`[Scan] Welcome SMS attempt failed for guest ${guest.id}:`, err);
-    }
+    // A durable one-minute scheduled SMS job was created in the scan transaction.
   }
 
   const result: ScanResult = {
