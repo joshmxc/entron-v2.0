@@ -210,13 +210,13 @@ export default function ScanResult({ result, onDismiss, onConfirmAdmissions }: P
 
         <style jsx>{`
           .scan-card {
-            animation: scan-card-in 620ms cubic-bezier(.16,1,.3,1) both;
+            animation: scan-card-in 180ms cubic-bezier(.16,1,.3,1) both;
           }
           .scan-icon {
-            animation: scan-icon-in 780ms cubic-bezier(.16,1,.3,1) both;
+            animation: scan-icon-in 160ms cubic-bezier(.16,1,.3,1) both;
           }
           .scan-ripple {
-            animation: scan-ripple 2.2s ease-out infinite;
+            animation: scan-ripple 1.2s ease-out infinite;
           }
           .scan-grid {
             background-image:
@@ -234,7 +234,7 @@ export default function ScanResult({ result, onDismiss, onConfirmAdmissions }: P
             width: 8px;
             height: 14px;
             border-radius: 2px;
-            animation: scan-confetti-fall 1.8s ease-in infinite;
+            animation: scan-confetti-fall 1.2s ease-in 1;
           }
           @keyframes scan-card-in {
             from { opacity: 0; transform: scale(.82) translateY(30px) rotateX(8deg); }

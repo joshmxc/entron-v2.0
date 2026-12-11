@@ -1,8 +1,6 @@
 import { prisma } from "../lib/prisma";
 import { isNextSmsConfigured } from "../lib/nextsms";
 import { ScanPayload, ScanResult } from "../types";
-import { randomUUID } from "crypto";
-
 export const WELCOME_SMS_DELAY_MS = 60_000;
 
 export function buildWelcomeSms(guestName: string, eventName: string): string {
@@ -105,7 +103,7 @@ export async function processScan(
     };
   }
 
-  const { admissionsUsed, maxAdmissions, welcomeSmsClaimed, limitReached } = await prisma.$transaction(async (tx) => {
+  const { admissionsUsed, maxAdmissions, limitReached } = await prisma.$transaction(async (tx) => {
     const updatedGuests = await tx.$queryRaw<Array<{ admissions_used: number }>>`
       UPDATE "guests"
       SET "admissions_used" = "admissions_used" + ${admissionCount},
@@ -172,7 +170,7 @@ export async function processScan(
             channel: "SMS",
             senderId: "Entroncards",
             scheduledAt: new Date(Date.now() + WELCOME_SMS_DELAY_MS),
-            idempotencyKey: `welcome-sms:${guest.id}:${randomUUID()}`,
+            idempotencyKey: `welcome-sms:${guest.id}`,
           },
         });
         welcomeSmsClaimed = true;
@@ -200,10 +198,6 @@ export async function processScan(
       },
       message: `Entry limit reached (${admissionsUsed}/${maxAdmissions})`,
     };
-  }
-
-  if (welcomeSmsClaimed && guest.phone) {
-    // A durable one-minute scheduled SMS job was created in the scan transaction.
   }
 
   const result: ScanResult = {

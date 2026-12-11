@@ -7,7 +7,8 @@ import { useScanStore, ScanResult } from "@/store/scanStore";
 
 type ScannerState = "IDLE" | "SCANNING" | "PENDING" | "RESULT" | "COOLDOWN";
 
-const COOLDOWN_MS = 1500;
+const COOLDOWN_MS = 500;
+const SCAN_REQUEST_TIMEOUT_MS = 8000;
 
 function getDeviceId(): string {
   const existing = localStorage.getItem("entron-device-id");
@@ -49,7 +50,7 @@ export function useScanner(eventId: string) {
     try {
       const payload: Record<string, unknown> = { qrCode, eventId };
       if (admissionCount !== undefined) payload.admissionCount = admissionCount;
-      const res = await api.post("/scans", payload);
+      const res = await api.post("/scans", payload, { timeout: SCAN_REQUEST_TIMEOUT_MS });
       const scanResult = res.data.data as ScanResult;
       if (scanResult.status === "PENDING_ADMISSIONS") {
         pendingScanRef.current = { qrCode };
@@ -87,7 +88,7 @@ export function useScanner(eventId: string) {
       const normalized = uniqueCode.trim().toUpperCase();
       const payload: Record<string, unknown> = { uniqueCode: normalized, eventId };
       if (admissionCount !== undefined) payload.admissionCount = admissionCount;
-      const res = await api.post("/scans", payload);
+      const res = await api.post("/scans", payload, { timeout: SCAN_REQUEST_TIMEOUT_MS });
       const scanResult = res.data.data as ScanResult;
       if (scanResult.status === "PENDING_ADMISSIONS") {
         pendingScanRef.current = { uniqueCode: normalized };
@@ -163,7 +164,7 @@ export function useScanner(eventId: string) {
 
         if (code?.data) {
           setState("PENDING");
-          handleScan(code.data).then((scanResult) => {
+          void handleScan(code.data).then((scanResult) => {
             if (scanResult.status === "PENDING_ADMISSIONS") {
               return;
             }
@@ -171,8 +172,9 @@ export function useScanner(eventId: string) {
               setState("COOLDOWN");
               setTimeout(() => {
                 setResult(null);
-                startScanning();
-              }, 300);
+                setState("SCANNING");
+                rafRef.current = requestAnimationFrame(tick);
+              }, 120);
             }, COOLDOWN_MS);
           });
           return;
