@@ -518,6 +518,84 @@ table.entron-table thead th {
   color: #1f2937;
 }
 
+.card-design-studio {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+.card-design-studio .card,
+.card-design-studio nav.card,
+.card-design-studio [class*="rounded-xl"][class*="border-entron-dark-border"] {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  box-shadow: var(--shadow-md);
+}
+
+.card-design-studio .bg-slate-950,
+.card-design-studio .bg-slate-900,
+.card-design-studio .bg-slate-800 {
+  background: var(--surface-2) !important;
+}
+
+.card-design-studio .text-slate-100,
+.card-design-studio .text-slate-200,
+.card-design-studio .text-slate-300 {
+  color: var(--text) !important;
+}
+
+.card-design-studio .text-slate-400,
+.card-design-studio .text-slate-500,
+.card-design-studio .text-slate-600 {
+  color: var(--text-muted) !important;
+}
+
+.card-design-studio .border-entron-dark-border,
+.card-design-studio .border-slate-700,
+.card-design-studio .border-slate-200 {
+  border-color: var(--border) !important;
+}
+
+.card-design-studio .text-entron-blue,
+.card-design-studio .text-blue-300 {
+  color: #4d8ef0 !important;
+}
+
+.card-design-studio .text-purple-400 {
+  color: #60a5fa !important;
+}
+
+.card-design-studio .border-entron-blue,
+.card-design-studio .border-entron-blue\/20,
+.card-design-studio .border-entron-blue\/60,
+.card-design-studio .hover\:border-entron-blue\/60:hover {
+  border-color: #4d8ef0 !important;
+}
+
+.card-design-studio .bg-entron-blue,
+.card-design-studio .bg-entron-blue\/10,
+.card-design-studio .bg-entron-blue\/15,
+.card-design-studio .bg-entron-blue\/20 {
+  background: rgba(77,142,240,0.16) !important;
+}
+
+.card-design-studio .bg-entron-blue {
+  background: #1e3a8a !important;
+  color: #ffffff !important;
+}
+
+.card-design-studio .btn-primary,
+.card-design-studio .bg-sage-600 {
+  background: #1e3a8a !important;
+  border-color: #1e3a8a !important;
+  color: #ffffff !important;
+}
+
+.card-design-studio .btn-secondary {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
 :root:not(.dark) aside .nav-item {
   color: rgba(255,255,255,0.58);
 }
