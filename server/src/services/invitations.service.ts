@@ -388,6 +388,12 @@ export async function generateCards(
           || /guest\s*(name|full\s*name)|full\s*name/i.test(field.text ?? "")
         )
       );
+      if (!nameField) {
+        throw new Error("Template pre-flight failed: an explicit fullName text layer is required");
+      }
+      if (qrFields.length === 0) {
+        throw new Error("Template pre-flight failed: an explicit QR layer is required");
+      }
 
       for (const field of textFields) {
         const value = textForField(field, guest, event).trim();
@@ -399,44 +405,28 @@ export async function generateCards(
         });
       }
 
-      {
+      if (nameField) {
         const guestName = `${guest.firstName || ""} ${guest.lastName || ""}`.trim() || "Guest";
-        const nameFieldValue = nameField ?? {
-          id: "guaranteed-name",
-          type: "text" as const,
-          x: width * 0.12,
-          y: height * 0.08,
-          w: width * 0.76,
-          h: height * 0.13,
-          fontFamily: "Arial",
-          fontSize: 74,
-          fontWeight: 700,
-          color: "#ffffff",
-          align: "center" as const,
-          lineHeight: 1.1,
-          padding: 8,
-          rotation: 0,
-        };
-        const x = Number.isFinite(nameFieldValue.x) ? nameFieldValue.x : width * 0.1;
-        const y = Number.isFinite(nameFieldValue.y) ? nameFieldValue.y : height * 0.38;
-        const w = Math.max(1, Number.isFinite(nameFieldValue.w) ? nameFieldValue.w : width * 0.8);
-        const h = Math.max(1, Number.isFinite(nameFieldValue.h) ? nameFieldValue.h : height * 0.13);
+        const x = nameField.x;
+        const y = nameField.y;
+        const w = Math.max(1, nameField.w);
+        const h = Math.max(1, nameField.h);
         const cx = x + w / 2;
         const cy = y + h / 2;
-        const padding = Math.max(0, nameFieldValue.padding ?? 8);
+        const padding = Math.max(0, nameField.padding ?? 8);
         const availableWidth = Math.max(1, w - padding * 2);
-        let fontSize = Math.max(1, Math.min(400, nameFieldValue.fontSize ?? 74));
+        let fontSize = Math.max(1, Math.min(400, nameField.fontSize ?? 74));
         while (fontSize > 8 && guestName.length * fontSize * 0.58 > availableWidth) fontSize -= 0.5;
-        const align = nameFieldValue.align ?? "center";
+        const align = nameField.align ?? "center";
         const textAnchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
         const textX = align === "left" ? x + padding : align === "right" ? x + w - padding : cx;
         const fontFamily = "DejaVu Sans";
         const nameSvg = Buffer.from(
           `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-            <g transform="rotate(${nameFieldValue.rotation ?? 0} ${cx} ${cy})">
+            <g transform="rotate(${nameField.rotation ?? 0} ${cx} ${cy})">
               <text x="${textX}" y="${cy}" text-anchor="${textAnchor}" dominant-baseline="middle"
-                font-family="${escapeXml(fontFamily)}" font-size="${fontSize}" font-weight="${nameFieldValue.fontWeight ?? 700}"
-                fill="${safeColor(nameFieldValue.color, "#ffffff")}">${escapeXml(guestName)}</text>
+                font-family="${escapeXml(fontFamily)}" font-size="${fontSize}" font-weight="${nameField.fontWeight ?? 700}"
+                fill="${safeColor(nameField.color, "#ffffff")}">${escapeXml(guestName)}</text>
             </g>
           </svg>`
         );
