@@ -404,7 +404,7 @@ export async function generateCards(
           y: height * 0.08,
           w: width * 0.76,
           h: height * 0.13,
-          fontFamily: "Georgia",
+          fontFamily: "Arial",
           fontSize: 74,
           fontWeight: 700,
           color: "#ffffff",
@@ -426,7 +426,7 @@ export async function generateCards(
         const align = nameFieldValue.align ?? "center";
         const textAnchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
         const textX = align === "left" ? x + padding : align === "right" ? x + w - padding : cx;
-        const fontFamily = resolveServerFont(nameFieldValue.fontFamily);
+        const fontFamily = "Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif";
         const nameSvg = Buffer.from(
           `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
             <g transform="rotate(${nameFieldValue.rotation ?? 0} ${cx} ${cy})">
