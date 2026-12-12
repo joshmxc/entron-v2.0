@@ -49,7 +49,7 @@ const config: Config = {
         cream: "#FAF6EF",
         ivory: "#FDFBF7",
         entron: {
-          blue:         "#2057d6",
+          blue:         "#2360d9",
           "blue-dark":  "#12347a",
           gold:         "#ffc233",
           "gold-dark":  "#b45309",
