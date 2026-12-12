@@ -11,7 +11,7 @@ export default function Icon() {
           width: 32,
           height: 32,
           borderRadius: 8,
-          backgroundColor: "#2360d9",
+          backgroundColor: "#1746d1",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -19,7 +19,8 @@ export default function Icon() {
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
           <rect x="5" y="4" width="14" height="16" rx="3" fill="white" />
-          <path d="M9 8h6v2H9v2h5v2H9z" fill="#2360d9" />
+          <rect x="5" y="4" width="14" height="16" rx="3" fill="white" />
+          <path d="M9 8h6v2H9v2h5v2H9z" fill="#1746d1" />
         </svg>
       </div>
     ),

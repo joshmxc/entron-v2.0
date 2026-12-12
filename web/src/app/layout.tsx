@@ -12,7 +12,7 @@ appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Entro
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2360d9",
+  themeColor: "#1746d1",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2360d9"/>
-  <rect x="142" y="96" width="228" height="264" rx="42" fill="#a9c3f6" transform="rotate(8 256 228)" opacity=".88"/>
-  <rect x="142" y="112" width="228" height="264" rx="42" fill="#ffffff"/>
-  <path d="M205 184h116v54h-116v44h96v54h-150V130h170v54H205z" fill="#2360d9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Entron Cards stacked cards mark">
+  <rect width="120" height="120" rx="28" fill="#1746D1"/>
+  <rect x="34" y="22" width="52" height="70" rx="10" fill="#7CC4FF" transform="rotate(-14 60 64)"/>
+  <g transform="rotate(6 60 64)">
+    <rect x="34" y="26" width="52" height="70" rx="10" fill="#FFFFFF"/>
+    <path d="M47 40H73V49H57V56H69V65H57V72H73V81H47Z" fill="#1746D1"/>
+  </g>
 </svg>

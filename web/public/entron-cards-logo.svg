@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 220">
-  <rect x="12" y="10" width="200" height="200" rx="44" fill="#2360d9"/>
-  <rect x="58" y="57" width="108" height="124" rx="24" fill="#a9c3f6" transform="rotate(8 112 119)" opacity=".88"/>
-  <rect x="52" y="64" width="108" height="124" rx="24" fill="#ffffff"/>
-  <path d="M88 103h37v23H88v23h48v23H72V80h64v23H88z" fill="#2360d9"/>
-  <text x="250" y="148" fill="#12347a" font-family="DM Sans,Arial,Helvetica,sans-serif" font-size="126" font-weight="900" letter-spacing="-8">entron</text>
-  <text x="258" y="194" fill="#2360d9" font-family="DM Sans,Arial,Helvetica,sans-serif" font-size="44" font-weight="800" letter-spacing="18">C A R D S</text>
+  <rect x="12" y="10" width="200" height="200" rx="28" fill="#1746D1"/>
+  <rect x="62" y="37" width="92" height="116" rx="10" fill="#7CC4FF" transform="rotate(-14 108 95)"/>
+  <g transform="rotate(6 108 95)">
+    <rect x="62" y="43" width="92" height="116" rx="10" fill="#FFFFFF"/>
+    <path d="M83 66H129V82H101V94H122V110H101V122H129V138H83Z" fill="#1746D1"/>
+  </g>
+  <text x="250" y="148" fill="#12347A" font-family="DM Sans,Arial,Helvetica,sans-serif" font-size="126" font-weight="900" letter-spacing="-8">entron</text>
+  <text x="258" y="194" fill="#1746D1" font-family="DM Sans,Arial,Helvetica,sans-serif" font-size="44" font-weight="800" letter-spacing="18">CARDS</text>
 </svg>

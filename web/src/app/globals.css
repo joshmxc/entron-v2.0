@@ -29,7 +29,7 @@
 @layer base {
   /* ── Light ── */
   :root {
-    --brand-blue: #2360d9;
+    --brand-blue: #1746d1;
     --brand-blue-dark: #12347a;
     --brand-blue-soft: #eef4ff;
     --brand-coral: #ff5a36;
@@ -43,7 +43,6 @@
     --text:      #1c1c1e;
     --text-muted:#6e6e73;
     --text-faint:#aeaeb2;
-    --accent:    #2360d9;
     --sidebar:   rgba(255,255,255,0.85);
     --header:    rgba(255,255,255,0.75);
     --shadow:    0 1px 2px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.04);
