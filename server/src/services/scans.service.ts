@@ -251,10 +251,14 @@ export async function getScans(eventId: string, staffId?: string, page = 1, page
 export async function getStaffStats(staffId: string, eventId?: string) {
   const where: Record<string, unknown> = { staffId };
   if (eventId) where.eventId = eventId;
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const todayWhere = { ...where, createdAt: { gte: startOfToday } };
 
-  const [total, byStatus, recentScans] = await Promise.all([
+  const [total, byStatus, todayByStatus, recentScans] = await Promise.all([
     prisma.scan.count({ where }),
     prisma.scan.groupBy({ by: ["status"], where, _count: true }),
+    prisma.scan.groupBy({ by: ["status"], where: todayWhere, _count: true }),
     prisma.scan.findMany({
       where,
       take: 20,
@@ -268,5 +272,17 @@ export async function getStaffStats(staffId: string, eventId?: string) {
   const statusMap: Record<string, number> = {};
   byStatus.forEach((s: { status: string; _count: number }) => { statusMap[s.status] = s._count; });
 
-  return { total, ...statusMap, recentScans };
+  const todayStatusMap: Record<string, number> = {};
+  todayByStatus.forEach((s: { status: string; _count: number }) => { todayStatusMap[s.status] = s._count; });
+
+  return {
+    total,
+    ...statusMap,
+    todayValid: todayStatusMap.SUCCESS ?? 0,
+    todayInvalid: (todayStatusMap.INVALID_QR ?? 0)
+      + (todayStatusMap.ALREADY_SCANNED ?? 0)
+      + (todayStatusMap.LIMIT_REACHED ?? 0)
+      + (todayStatusMap.WRONG_EVENT ?? 0),
+    recentScans,
+  };
 }

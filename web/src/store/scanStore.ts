@@ -20,9 +20,6 @@ export interface ScanResult {
 interface ScanState {
   lastResult: ScanResult | null;
   recentScans: ScanResult[];
-  totalToday: number;
-  validToday: number;
-  invalidToday: number;
   setResult: (result: ScanResult) => void;
   clearResult: () => void;
 }
@@ -30,16 +27,10 @@ interface ScanState {
 export const useScanStore = create<ScanState>((set) => ({
   lastResult: null,
   recentScans: [],
-  totalToday: 0,
-  validToday: 0,
-  invalidToday: 0,
   setResult: (result) =>
     set((state) => ({
       lastResult: result,
       recentScans: [result, ...state.recentScans].slice(0, 50),
-      totalToday: state.totalToday + 1,
-      validToday: result.status === "SUCCESS" ? state.validToday + 1 : state.validToday,
-      invalidToday: result.status !== "SUCCESS" ? state.invalidToday + 1 : state.invalidToday,
     })),
   clearResult: () => set({ lastResult: null }),
 }));

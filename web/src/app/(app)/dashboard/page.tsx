@@ -137,7 +137,7 @@ function MetricCard({
 
 export default function DashboardPage() {
   const { user } = useAuthStore();
-  const { recentScans, totalToday, validToday, invalidToday } = useScanStore();
+  const { recentScans } = useScanStore();
   const isAdmin = user?.role === "ADMIN";
 
   const { data: stats } = useSWR(
@@ -162,6 +162,8 @@ export default function DashboardPage() {
   const eventCount = Number(stats?.data?.eventCount ?? 0);
   const staff = Array.isArray(stats?.data?.staff) ? stats.data.staff : [];
   const chart = stats?.data?.chart ?? { labels: [], success: [], issues: [] };
+  const validToday = Number(stats?.data?.staff?.todayValid ?? 0);
+  const invalidToday = Number(stats?.data?.staff?.todayInvalid ?? 0);
 
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-5">
