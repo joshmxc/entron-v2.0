@@ -74,9 +74,9 @@ export async function staffDashboard(req: Request, res: Response) {
   });
 }
 
-export async function adminSummary(_req: Request, res: Response) {
+export async function adminSummary(req: Request, res: Response) {
   const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
-  const [events, guests, scans, staffList, payments, invoices, checkedIn, rsvpPending, rsvpAttending, rsvpDeclined, rsvpAttendees, hourlyScans] =
+  const [events, guests, scans, staffList, payments, invoices, checkedIn, rsvpPending, rsvpAttending, rsvpDeclined, rsvpAttendees, hourlyScans, ownStaffStats] =
     await Promise.all([
       prisma.event.findMany({
         where: { isActive: true },
@@ -107,6 +107,7 @@ export async function adminSummary(_req: Request, res: Response) {
         select: { createdAt: true, status: true },
         orderBy: { createdAt: "asc" },
       }),
+      getStaffStats(req.user!.sub),
     ]);
 
   const scanMap: Record<string, number> = {};
@@ -150,7 +151,11 @@ export async function adminSummary(_req: Request, res: Response) {
           ...scanMap,
         },
       },
-      staff: staffList,
+      staff: {
+        list: staffList,
+        todayValid: ownStaffStats.todayValid,
+        todayInvalid: ownStaffStats.todayInvalid,
+      },
       payments: {
         total: payments._count._all,
         amount: payments._sum.amount ?? 0,

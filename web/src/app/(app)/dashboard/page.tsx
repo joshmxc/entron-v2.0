@@ -160,7 +160,9 @@ export default function DashboardPage() {
   const rsvp = eventData?.rsvp ?? { pending: 0, attending: 0, declined: 0, attendees: 0 };
   const paymentAmount = Number(stats?.data?.payments?.amount ?? 0);
   const eventCount = Number(stats?.data?.eventCount ?? 0);
-  const staff = Array.isArray(stats?.data?.staff) ? stats.data.staff : [];
+  const staff = Array.isArray(stats?.data?.staff)
+    ? stats.data.staff
+    : (Array.isArray(stats?.data?.staff?.list) ? stats.data.staff.list : []);
   const chart = stats?.data?.chart ?? { labels: [], success: [], issues: [] };
   const validToday = Number(stats?.data?.staff?.todayValid ?? 0);
   const invalidToday = Number(stats?.data?.staff?.todayInvalid ?? 0);
