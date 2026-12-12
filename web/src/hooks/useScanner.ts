@@ -7,7 +7,8 @@ import { useScanStore, ScanResult } from "@/store/scanStore";
 
 type ScannerState = "IDLE" | "SCANNING" | "PENDING" | "RESULT" | "COOLDOWN";
 
-const COOLDOWN_MS = 180;
+const RESULT_VISIBLE_MS = 2200;
+const COOLDOWN_MS = 220;
 const SCAN_REQUEST_TIMEOUT_MS = 5000;
 
 function getDeviceId(): string {
@@ -174,8 +175,8 @@ export function useScanner(eventId: string) {
                 setResult(null);
                 setState("SCANNING");
                 rafRef.current = requestAnimationFrame(tick);
-              }, 120);
-            }, COOLDOWN_MS);
+              }, COOLDOWN_MS);
+            }, RESULT_VISIBLE_MS);
           });
           return;
         }

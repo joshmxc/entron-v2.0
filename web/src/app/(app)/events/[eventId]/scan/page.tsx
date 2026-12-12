@@ -125,6 +125,7 @@ export default function ScanPage({ params }: { params: Promise<{ eventId: string
           onConfirmAdmissions={confirmAdmissions}
           onDismiss={() => {
             if (mode === "qr") {
+              stopScanning();
               void startScanning();
             } else {
               setUniqueCode("");
