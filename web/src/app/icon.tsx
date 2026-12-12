@@ -11,14 +11,15 @@ export default function Icon() {
           width: 32,
           height: 32,
           borderRadius: 8,
-          backgroundColor: "#1e3a8a",
+          backgroundColor: "#2057d6",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M3 12L12 4L21 12V21H15V15H9V21H3V12Z" fill="white" />
+          <rect x="5" y="4" width="14" height="16" rx="3" fill="white" />
+          <path d="M9 8h6v2H9v2h5v2H9z" fill="#2057d6" />
         </svg>
       </div>
     ),

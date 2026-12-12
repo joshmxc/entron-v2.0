@@ -5,14 +5,14 @@ import StoreProvider from "@/components/StoreProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Entron - Event Guest Manager",
-  description: "Usimamizi wa wageni na QR scanning kwa matukio",
+  title: "Entron Cards - Event Guest Manager",
+  description: "Invite. Share. Celebrate.",
   manifest: "/manifest.json",
 appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Entron" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1e3a8a",
+  themeColor: "#2057d6",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

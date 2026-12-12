@@ -1,12 +1,12 @@
 {
-  "name": "Entron - Event Guest Manager",
-  "short_name": "Entron",
-  "description": "Usimamizi wa wageni na QR scanning kwa matukio",
+  "name": "Entron Cards - Event Guest Manager",
+  "short_name": "Entron Cards",
+  "description": "Invite. Share. Celebrate.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#16a34a",
+  "background_color": "#fff7ec",
+  "theme_color": "#2057d6",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

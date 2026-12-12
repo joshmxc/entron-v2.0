@@ -6,6 +6,13 @@
 @layer base {
   /* ── Light ── */
   :root {
+    --brand-blue: #2057d6;
+    --brand-blue-dark: #12347a;
+    --brand-blue-soft: #eef4ff;
+    --brand-coral: #ff5a36;
+    --brand-sunshine: #ffc233;
+    --brand-berry: #c2185b;
+    --brand-cream: #fff7ec;
     --bg:        #f2f2f7;
     --surface:   #ffffff;
     --surface-2: #f9f9fb;
@@ -13,7 +20,7 @@
     --text:      #1c1c1e;
     --text-muted:#6e6e73;
     --text-faint:#aeaeb2;
-    --accent:    #1e3a8a;
+    --accent:    #2057d6;
     --sidebar:   rgba(255,255,255,0.85);
     --header:    rgba(255,255,255,0.75);
     --shadow:    0 1px 2px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.04);

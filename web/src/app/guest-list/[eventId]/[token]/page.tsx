@@ -2,7 +2,8 @@
 
 import { use, useState } from "react";
 import useSWR from "swr";
-import { Search, Users, Phone, CheckCircle2 } from "lucide-react";
+import { Search, Phone, CheckCircle2 } from "lucide-react";
+import { BrandMark } from "@/components/BrandLogo";
 
 interface Guest {
   fullName: string;
@@ -34,9 +35,7 @@ export default function PublicGuestListPage({
     <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100">
       <div className="mx-auto max-w-3xl">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 shadow-lg shadow-blue-600/20">
-            <Users className="h-7 w-7 text-white" />
-          </div>
+          <BrandMark size={56} className="mx-auto mb-4 rounded-2xl shadow-lg shadow-blue-600/20" />
           <h1 className="text-2xl font-bold">{eventName}</h1>
           <p className="mt-1 text-sm text-slate-400">Guest name, phone and card delivery status</p>
         </div>

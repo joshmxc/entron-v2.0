@@ -10,6 +10,7 @@ import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
 import { useTheme } from "@/hooks/useTheme";
+import { BrandMark } from "@/components/BrandLogo";
 
 const navItems = [
   { href: "/dashboard",   label: "Dashboard",    icon: LayoutDashboard },
@@ -44,9 +45,7 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="p-5" style={{ borderBottom: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-entron-blue rounded-[14px] flex items-center justify-center shadow-lg shadow-blue-900/20">
-            <span className="text-white font-bold text-lg leading-none">E</span>
-          </div>
+          <BrandMark size={44} className="rounded-[14px] shadow-lg shadow-blue-900/20" />
           <div>
             <p className="font-bold text-base" style={{ color: isDark ? "var(--text)" : "#ffffff" }}>Entron</p>
             <p className="text-xs" style={{ color: isDark ? "var(--text-muted)" : "rgba(255,255,255,0.58)" }}>

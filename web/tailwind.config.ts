@@ -49,9 +49,9 @@ const config: Config = {
         cream: "#FAF6EF",
         ivory: "#FDFBF7",
         entron: {
-          blue:         "#1e3a8a",
-          "blue-dark":  "#172e70",
-          gold:         "#d97706",
+          blue:         "#2057d6",
+          "blue-dark":  "#12347a",
+          gold:         "#ffc233",
           "gold-dark":  "#b45309",
           dark:         "#0f172a",
           "dark-card":  "#1e293b",
