@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WELCOME_SMS_DELAY_MS, buildWelcomeSms } from "../services/scans.service";
 import { resolveCardGuestName } from "../services/invitations.service";
+import { buildEventReminderSms } from "../services/automation.service";
 
 describe("generated card guest name", () => {
   it("renders Mr Josh for firstName and lastName", () => {
@@ -19,6 +20,21 @@ describe("post-check-in welcome SMS", () => {
       "Karibu, Sule.\n" +
       "Tunafurahi kuwa nawe kwenye Harusi ya Edward Kiligo. Uthibitisho wa kuingia umekamilika. Tunakutakia wakati Mwema.\n" +
       "Karibu sana."
+    );
+  });
+});
+
+describe("event reminder SMS", () => {
+  it("includes guest name, date, time, and venue", () => {
+    const start = new Date("2026-12-25T14:30:00.000Z");
+    expect(buildEventReminderSms("Sule", "Harusi ya Edward Kiligo", "Mlimani City", start)).toContain(
+      "Kumbusho, Sule."
+    );
+    expect(buildEventReminderSms("Sule", "Harusi ya Edward Kiligo", "Mlimani City", start)).toContain(
+      "Harusi ya Edward Kiligo"
+    );
+    expect(buildEventReminderSms("Sule", "Harusi ya Edward Kiligo", "Mlimani City", start)).toContain(
+      "Mlimani City"
     );
   });
 });

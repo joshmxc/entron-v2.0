@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma";
 import { generateQRImage } from "../lib/qrcode";
 import { ImportOptions, parseGuestExcel, GuestRow } from "../lib/excel";
 import crypto from "crypto";
+import { generateCardsAfterGuestImport, scheduleEventReminder } from "./automation.service";
 
 function generateUniqueCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -310,6 +311,7 @@ export async function importFromExcel(
     }
 
     let imported = 0;
+    const importedGuestIds: string[] = [];
     for (let i = 0; i < importRows.length; i += 100) {
       const batch = importRows.slice(i, i + 100);
       const outcomes = await Promise.allSettled(batch.map((row) =>
@@ -320,11 +322,15 @@ export async function importFromExcel(
         })
       ));
       outcomes.forEach((outcome, index) => {
-        if (outcome.status === "fulfilled") imported++;
-        else errors.push({
+        if (outcome.status === "fulfilled") {
+          imported++;
+          importedGuestIds.push(outcome.value.id);
+        } else {
+          errors.push({
           row: batch[index].sourceRow,
           message: outcome.reason instanceof Error ? outcome.reason.message : "Could not import this row",
-        });
+          });
+        }
       });
     }
 
@@ -338,6 +344,10 @@ export async function importFromExcel(
         skippedRows: skipped,
       },
     });
+    await scheduleEventReminder(eventId, importedBy, importedGuestIds).catch((error) => {
+      console.error(`[Automation] Reminder scheduling failed for event ${eventId}:`, error);
+    });
+    await generateCardsAfterGuestImport(eventId, importedGuestIds);
     return { batchId: importBatch.id, totalRows: parsed.totalRows, imported, skipped, errors, warnings };
   } catch (error) {
     await prisma.importBatch.update({

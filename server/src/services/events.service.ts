@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma";
 import { randomUUID } from "crypto";
+import { scheduleEventReminder } from "./automation.service";
 
 export async function listEvents(activeOnly = false) {
   return prisma.event.findMany({
@@ -40,8 +41,8 @@ export async function createEvent(data: {
   startDate: string;
   endDate?: string;
   bannerUrl?: string;
-}) {
-  return prisma.event.create({
+}, sentBy?: string) {
+  const event = await prisma.event.create({
     data: {
       name: data.name,
       publicLookupToken: randomUUID().replace(/-/g, ""),
@@ -55,6 +56,7 @@ export async function createEvent(data: {
       bannerUrl: data.bannerUrl,
     },
   });
+  return event;
 }
 
 export async function updateEvent(id: string, data: Partial<{
@@ -67,11 +69,17 @@ export async function updateEvent(id: string, data: Partial<{
   endDate: string | null;
   bannerUrl: string;
   isActive: boolean;
-}>) {
+}>, sentBy?: string) {
   const update: Record<string, unknown> = { ...data };
   if (data.startDate) update.startDate = new Date(data.startDate);
   if (data.endDate) update.endDate = new Date(data.endDate);
-  return prisma.event.update({ where: { id }, data: update });
+  const event = await prisma.event.update({ where: { id }, data: update });
+  if (sentBy && data.startDate) {
+    await scheduleEventReminder(id, sentBy).catch((error) => {
+      console.error(`[Automation] Reminder rescheduling failed for event ${id}:`, error);
+    });
+  }
+  return event;
 }
 
 export async function deleteEvent(id: string) {

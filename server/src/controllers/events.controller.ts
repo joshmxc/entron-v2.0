@@ -15,12 +15,12 @@ export async function get(req: Request, res: Response) {
 }
 
 export async function create(req: Request, res: Response) {
-  const data = await eventsService.createEvent(req.body);
+  const data = await eventsService.createEvent(req.body, req.user!.sub);
   res.status(201).json({ success: true, data });
 }
 
 export async function update(req: Request, res: Response) {
-  const data = await eventsService.updateEvent(req.params.id, req.body);
+  const data = await eventsService.updateEvent(req.params.id, req.body, req.user!.sub);
   res.json({ success: true, data });
 }
 

@@ -4,7 +4,7 @@ import { sendBulkMessages } from "./messages.service";
 export async function processScheduledMessages() {
   const jobs = await prisma.scheduledMessage.findMany({
     where: {
-      status: { in: ["PENDING", "FAILED"] },
+      status: { in: ["PENDING", "FAILED", "PARTIAL"] },
       scheduledAt: { lte: new Date() },
       attempts: { lt: 3 },
     },
@@ -17,7 +17,7 @@ export async function processScheduledMessages() {
 
   for (const job of jobs) {
     const claimed = await prisma.scheduledMessage.updateMany({
-      where: { id: job.id, status: { in: ["PENDING", "FAILED"] } },
+      where: { id: job.id, status: { in: ["PENDING", "FAILED", "PARTIAL"] } },
       data: { status: "PROCESSING", attempts: { increment: 1 } },
     });
     if (claimed.count !== 1) continue;
@@ -48,21 +48,29 @@ export async function processScheduledMessages() {
       processed++;
       sent += result.sent;
       failed += result.failed;
+      const finalAttempt = job.attempts + 1 >= 3;
       await prisma.scheduledMessage.update({
         where: { id: job.id },
         data: {
-          status: result.failed > 0 ? "PARTIAL" : "SENT",
+          status: result.failed > 0
+            ? (finalAttempt ? "FAILED" : "PARTIAL")
+            : "SENT",
           processedAt: new Date(),
-          lastError: result.failed > 0 ? `${result.failed} recipient(s) failed` : null,
+          scheduledAt: result.failed > 0 && !finalAttempt
+            ? new Date(Date.now() + 5 * 60 * 1000)
+            : job.scheduledAt,
+          lastError: result.failed > 0 ? `${result.failed} recipient(s) failed; retry pending` : null,
         },
       });
     } catch (error) {
       failed++;
+      const finalAttempt = job.attempts + 1 >= 3;
       await prisma.scheduledMessage.update({
         where: { id: job.id },
         data: {
-          status: "FAILED",
+          status: finalAttempt ? "FAILED" : "PARTIAL",
           processedAt: new Date(),
+          scheduledAt: finalAttempt ? job.scheduledAt : new Date(Date.now() + 5 * 60 * 1000),
           lastError: error instanceof Error ? error.message : String(error),
         },
       });
