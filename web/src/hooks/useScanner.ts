@@ -7,8 +7,8 @@ import { useScanStore, ScanResult } from "@/store/scanStore";
 
 type ScannerState = "IDLE" | "SCANNING" | "PENDING" | "RESULT" | "COOLDOWN";
 
-const COOLDOWN_MS = 500;
-const SCAN_REQUEST_TIMEOUT_MS = 8000;
+const COOLDOWN_MS = 180;
+const SCAN_REQUEST_TIMEOUT_MS = 5000;
 
 function getDeviceId(): string {
   const existing = localStorage.getItem("entron-device-id");

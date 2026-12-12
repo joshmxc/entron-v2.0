@@ -3,6 +3,10 @@ import { isNextSmsConfigured } from "../lib/nextsms";
 import { ScanPayload, ScanResult } from "../types";
 export const WELCOME_SMS_DELAY_MS = 60_000;
 
+export function resolveScanAdmissionCount(requestedAdmissions: number | undefined): number {
+  return requestedAdmissions ?? 1;
+}
+
 export function buildWelcomeSms(guestName: string, eventName: string): string {
   return [
     `Karibu, ${guestName}.`,
@@ -64,28 +68,7 @@ export async function processScan(
     }
   }
 
-  const requestedAdmissions = payload.admissionCount;
-  if (
-    requestedAdmissions === undefined &&
-    (guest.guestType === "DOUBLE" || guest.guestType === "FAMILY")
-  ) {
-    return {
-      status: "PENDING_ADMISSIONS",
-      guest: {
-        id: guest.id,
-        firstName: guest.firstName,
-        lastName: guest.lastName,
-        guestType: guest.guestType,
-        maxAdmissions: guest.maxAdmissions,
-        admissionsUsed: guest.admissionsUsed,
-        tableNumber: guest.tableNumber,
-      },
-      admissionCount: 0,
-      message: "Choose how many guests are attending",
-    };
-  }
-
-  const admissionCount = requestedAdmissions ?? 1;
+  const admissionCount = resolveScanAdmissionCount(payload.admissionCount);
   if (admissionCount > guest.maxAdmissions) {
     return {
       status: "LIMIT_REACHED",
@@ -103,7 +86,7 @@ export async function processScan(
     };
   }
 
-  const { admissionsUsed, maxAdmissions, limitReached } = await prisma.$transaction(async (tx) => {
+  const { admissionsUsed, maxAdmissions, limitReached, welcomeSmsClaimed } = await prisma.$transaction(async (tx) => {
     const updatedGuests = await tx.$queryRaw<Array<{ admissions_used: number }>>`
       UPDATE "guests"
       SET "admissions_used" = "admissions_used" + ${admissionCount},
@@ -158,21 +141,6 @@ export async function processScan(
         data: { welcomeSmsAttemptedAt: new Date() },
       });
       if (claimed.count === 1) {
-        await tx.scheduledMessage.create({
-          data: {
-            eventId: guest.eventId,
-            sentBy: staffId,
-            guestIds: [guest.id],
-            message: buildWelcomeSms(
-              `${guest.firstName} ${guest.lastName}`.trim(),
-              guest.event.name
-            ),
-            channel: "SMS",
-            senderId: "Entroncards",
-            scheduledAt: new Date(Date.now() + WELCOME_SMS_DELAY_MS),
-            idempotencyKey: `welcome-sms:${guest.id}`,
-          },
-        });
         welcomeSmsClaimed = true;
       }
     }
@@ -198,6 +166,30 @@ export async function processScan(
       },
       message: `Entry limit reached (${admissionsUsed}/${maxAdmissions})`,
     };
+  }
+
+  if (welcomeSmsClaimed) {
+    void prisma.scheduledMessage.create({
+      data: {
+        eventId: guest.eventId,
+        sentBy: staffId,
+        guestIds: [guest.id],
+        message: buildWelcomeSms(
+          `${guest.firstName} ${guest.lastName}`.trim(),
+          guest.event.name
+        ),
+        channel: "SMS",
+        senderId: "Entroncards",
+        scheduledAt: new Date(Date.now() + WELCOME_SMS_DELAY_MS),
+        idempotencyKey: `welcome-sms:${guest.id}`,
+      },
+    }).catch((error) => {
+      console.error(`[Scan] Could not schedule welcome SMS for guest ${guest.id}:`, error);
+      void prisma.guest.update({
+        where: { id: guest.id },
+        data: { welcomeSmsAttemptedAt: null },
+      }).catch(() => {});
+    });
   }
 
   const result: ScanResult = {

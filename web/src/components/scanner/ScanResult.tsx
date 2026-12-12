@@ -152,7 +152,9 @@ export default function ScanResult({ result, onDismiss, onConfirmAdmissions }: P
                 <p className="mt-2 text-xs text-white/60">
                   {result.admissionCount === 2
                     ? "Both ticket admissions admitted"
-                    : "One ticket admission admitted"}
+                    : result.guest.maxAdmissions > 1
+                      ? "One admission admitted"
+                      : "One ticket admission admitted"}
                 </p>
               </div>
             )}

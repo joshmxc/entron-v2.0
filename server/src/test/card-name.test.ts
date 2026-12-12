@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WELCOME_SMS_DELAY_MS, buildWelcomeSms } from "../services/scans.service";
+import { WELCOME_SMS_DELAY_MS, buildWelcomeSms, resolveScanAdmissionCount } from "../services/scans.service";
 import { resolveCardGuestName } from "../services/invitations.service";
 import { buildEventReminderSms } from "../services/automation.service";
 
@@ -21,6 +21,16 @@ describe("post-check-in welcome SMS", () => {
       "Tunafurahi kuwa nawe kwenye Harusi ya Edward Kiligo. Uthibitisho wa kuingia umekamilika. Tunakutakia wakati Mwema.\n" +
       "Karibu sana."
     );
+  });
+});
+
+describe("double-card scan admissions", () => {
+  it("uses one admission immediately when no admission count is supplied", () => {
+    expect(resolveScanAdmissionCount(undefined)).toBe(1);
+  });
+
+  it("honors an explicit remaining admission count", () => {
+    expect(resolveScanAdmissionCount(2)).toBe(2);
   });
 });
 
