@@ -3,15 +3,24 @@ import { randomUUID } from "crypto";
 import { scheduleEventReminder } from "./automation.service";
 
 export async function listEvents(activeOnly = false) {
-  return prisma.event.findMany({
+  const events = await prisma.event.findMany({
     where: activeOnly ? { isActive: true } : undefined,
     orderBy: { startDate: "desc" },
     include: { _count: { select: { guests: true, scans: true } } },
   });
+  return Promise.all(events.map(async (event) =>
+    event.publicGuestListToken
+      ? event
+      : prisma.event.update({
+          where: { id: event.id },
+          data: { publicGuestListToken: randomUUID().replace(/-/g, "") },
+          include: { _count: { select: { guests: true, scans: true } } },
+        })
+  ));
 }
 
 export async function listAssignedEvents(userId: string, activeOnly = false) {
-  return prisma.event.findMany({
+  const events = await prisma.event.findMany({
     where: {
       ...(activeOnly ? { isActive: true } : {}),
       staffAssignments: { some: { userId } },
@@ -19,16 +28,32 @@ export async function listAssignedEvents(userId: string, activeOnly = false) {
     orderBy: { startDate: "desc" },
     include: { _count: { select: { guests: true, scans: true } } },
   });
+  return Promise.all(events.map(async (event) =>
+    event.publicGuestListToken
+      ? event
+      : prisma.event.update({
+          where: { id: event.id },
+          data: { publicGuestListToken: randomUUID().replace(/-/g, "") },
+          include: { _count: { select: { guests: true, scans: true } } },
+        })
+  ));
 }
 
 export async function getEvent(id: string) {
-  const event = await prisma.event.findUnique({
+  let event = await prisma.event.findUnique({
     where: { id },
     include: {
       _count: { select: { guests: true, scans: true } },
     },
   });
   if (!event) throw { status: 404, message: "Event not found" };
+  if (!event.publicGuestListToken) {
+    event = await prisma.event.update({
+      where: { id },
+      data: { publicGuestListToken: randomUUID().replace(/-/g, "") },
+      include: { _count: { select: { guests: true, scans: true } } },
+    });
+  }
   return event;
 }
 

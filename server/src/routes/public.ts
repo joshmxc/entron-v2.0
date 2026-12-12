@@ -73,6 +73,10 @@ router.post("/rsvp/:eventId/:token/:uniqueCode", async (req, res) => {
 });
 
 router.get("/guest-list/:eventId/:token", async (req, res) => {
+  if (!req.params.token?.trim()) {
+    res.status(404).json({ success: false, error: "Guest list token is missing" });
+    return;
+  }
   const event = await prisma.event.findFirst({
     where: {
       id: req.params.eventId,
