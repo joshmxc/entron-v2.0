@@ -158,6 +158,12 @@ export async function get(req: Request, res: Response) {
 
 export async function create(req: Request, res: Response) {
   const data = await guestsService.createGuest(req.params.eventId, req.body);
+  try {
+    const { generateCardsAfterGuestImport } = await import("../services/automation.service");
+    await generateCardsAfterGuestImport(req.params.eventId, [data.id]);
+  } catch (error) {
+    console.error(`[Automation] Automatic card generation failed for guest ${data.id}:`, error);
+  }
   res.status(201).json({ success: true, data });
 }
 
