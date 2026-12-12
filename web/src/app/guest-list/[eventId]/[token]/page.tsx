@@ -19,6 +19,13 @@ export default function PublicGuestListPage({
 }) {
   const { eventId, token } = use(params);
   const [search, setSearch] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [savingGuest, setSavingGuest] = useState(false);
+  const [addError, setAddError] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [guestType, setGuestType] = useState("SINGLE");
   const query = search ? `?search=${encodeURIComponent(search)}` : "";
   const fetcher = (url: string) => fetch(url).then((response) => {
     if (!response.ok) throw new Error("Guest list not available");
@@ -30,6 +37,36 @@ export default function PublicGuestListPage({
   );
   const guests: Guest[] = data?.data?.guests ?? [];
   const eventName = data?.data?.eventName ?? "Guest List";
+
+  const addGuest = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSavingGuest(true);
+    setAddError("");
+    try {
+      const response = await fetch(`/api/v1/public/guest-list/${eventId}/${token}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          phone: phone.trim(),
+          guestType,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not add guest");
+      setFirstName("");
+      setLastName("");
+      setPhone("");
+      setGuestType("SINGLE");
+      setShowAddForm(false);
+      window.location.reload();
+    } catch (caught) {
+      setAddError(caught instanceof Error ? caught.message : "Could not add guest");
+    } finally {
+      setSavingGuest(false);
+    }
+  };
 
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100">
@@ -49,6 +86,34 @@ export default function PublicGuestListPage({
             className="w-full rounded-xl border border-slate-700 bg-slate-900 py-3 pl-12 pr-4 text-slate-100 outline-none focus:border-blue-500"
           />
         </div>
+
+        <div className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setShowAddForm((current) => !current)}
+            className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white"
+          >
+            {showAddForm ? "Close" : "Add guest"}
+          </button>
+        </div>
+
+        {showAddForm && (
+          <form onSubmit={addGuest} className="mb-4 grid gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:grid-cols-2">
+            {addError && <p className="sm:col-span-2 text-sm text-red-400">{addError}</p>}
+            <input value={firstName} onChange={(event) => setFirstName(event.target.value)} required placeholder="First name" />
+            <input value={lastName} onChange={(event) => setLastName(event.target.value)} placeholder="Last name" />
+            <input value={phone} onChange={(event) => setPhone(event.target.value)} required placeholder="Phone number" />
+            <select value={guestType} onChange={(event) => setGuestType(event.target.value)}>
+              <option value="SINGLE">Single</option>
+              <option value="DOUBLE">Double</option>
+              <option value="FAMILY">Family</option>
+              <option value="VIP">VIP</option>
+            </select>
+            <button type="submit" disabled={savingGuest} className="sm:col-span-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
+              {savingGuest ? "Adding..." : "Add guest and generate card"}
+            </button>
+          </form>
+        )}
 
         {isLoading && <p className="py-10 text-center text-slate-500">Loading guest list...</p>}
         {error && <p className="py-10 text-center text-red-400">Guest list is not available.</p>}

@@ -1,5 +1,8 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
+import { z } from "zod";
+import { createGuest } from "../services/guests.service";
+import { generateCardsAfterGuestImport } from "../services/automation.service";
 
 const router = Router();
 
@@ -70,6 +73,66 @@ router.post("/rsvp/:eventId/:token/:uniqueCode", async (req, res) => {
     },
   });
   res.json({ success: true, data: { status, attendees: safeAttendees } });
+});
+
+router.post("/guest-list/:eventId/:token", async (req, res) => {
+  if (!req.params.token?.trim()) {
+    res.status(404).json({ success: false, error: "Guest list token is missing" });
+    return;
+  }
+  const event = await prisma.event.findFirst({
+    where: {
+      id: req.params.eventId,
+      publicGuestListToken: req.params.token,
+      isActive: true,
+    },
+    select: { id: true },
+  });
+  if (!event) {
+    res.status(404).json({ success: false, error: "Guest list not found" });
+    return;
+  }
+
+  const schema = z.object({
+    firstName: z.string().trim().min(1).max(100),
+    lastName: z.string().trim().max(100).optional().default(""),
+    phone: z.string().trim().max(30).optional(),
+    guestType: z.enum(["SINGLE", "DOUBLE", "FAMILY", "VIP"]).optional().default("SINGLE"),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ success: false, error: parsed.error.issues[0]?.message ?? "Invalid guest details" });
+    return;
+  }
+
+  const phone = parsed.data.phone?.replace(/\D/g, "") || undefined;
+  if (phone) {
+    const existing = await prisma.guest.findFirst({
+      where: { eventId: event.id, phone: { in: [phone, `0${phone.slice(-9)}`] } },
+      select: { id: true },
+    });
+    if (existing) {
+      res.status(409).json({ success: false, error: "A guest with this phone number already exists" });
+      return;
+    }
+  }
+
+  const guest = await createGuest(event.id, {
+    firstName: parsed.data.firstName,
+    lastName: parsed.data.lastName,
+    phone,
+    guestType: parsed.data.guestType,
+  });
+  await generateCardsAfterGuestImport(event.id, [guest.id]);
+  res.status(201).json({
+    success: true,
+    data: {
+      id: guest.id,
+      firstName: guest.firstName,
+      lastName: guest.lastName,
+      phone: guest.phone,
+    },
+  });
 });
 
 router.get("/guest-list/:eventId/:token", async (req, res) => {
