@@ -55,7 +55,7 @@ export default function LoginForm() {
           <input
             {...register("phone")}
             type="tel"
-            placeholder="username or 0700 000 000"
+            placeholder="hello@entroncards.com"
             className="login-input pl-10"
           />
         </div>

@@ -37,6 +37,56 @@
   mask-image: linear-gradient(to bottom right, transparent 10%, black 58%, transparent 100%);
 }
 
+.login-visual-art {
+  position: absolute;
+  right: 0;
+  bottom: 78px;
+  left: 0;
+  height: 320px;
+  opacity: 0.95;
+  filter: drop-shadow(0 22px 32px rgba(9, 33, 102, 0.28));
+  overflow: hidden;
+}
+
+.login-shard {
+  position: absolute;
+  display: block;
+  background: linear-gradient(145deg, rgba(218,235,255,.95), rgba(124,196,255,.62) 48%, rgba(69,112,234,.8));
+  border: 2px solid rgba(220,235,255,.76);
+  box-shadow:
+    inset 16px 16px 28px rgba(255,255,255,.24),
+    inset -18px -18px 32px rgba(28,73,180,.26);
+}
+
+.login-shard-left {
+  width: 170px;
+  height: 190px;
+  left: 28px;
+  bottom: -42px;
+  border-radius: 46px 76px 44px 52px;
+  transform: rotate(18deg);
+  clip-path: polygon(18% 0, 82% 8%, 100% 35%, 92% 72%, 72% 100%, 28% 92%, 0 64%, 8% 28%);
+}
+
+.login-shard-right {
+  width: 210px;
+  height: 220px;
+  right: -18px;
+  bottom: 12px;
+  border-radius: 70px 48px 58px 42px;
+  transform: rotate(-14deg);
+  clip-path: polygon(12% 12%, 52% 0, 100% 24%, 88% 66%, 72% 100%, 24% 88%, 0 54%);
+}
+
+.login-shard-center {
+  width: 150px;
+  height: 150px;
+  left: 172px;
+  bottom: -72px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #d8e8ff 0%, #79aff9 42%, #1746d1 78%);
+}
+
 .login-input {
   height: 46px;
   border: 1px solid #e2e8f0 !important;

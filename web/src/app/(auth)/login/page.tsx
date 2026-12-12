@@ -8,8 +8,12 @@ export default function LoginPage() {
     <main className="login-shell min-h-screen flex items-center justify-center px-4 py-6">
       <div className="login-card grid w-full max-w-[920px] overflow-hidden rounded-[24px] md:grid-cols-[1fr_0.88fr]">
         <section className="login-form-panel flex min-h-[620px] flex-col px-6 py-6 sm:px-10 sm:py-8">
-          <div className="mb-auto">
+          <div className="mb-auto flex items-center justify-between">
             <BrandMark size={38} className="rounded-[11px]" />
+            <p className="text-xs text-slate-400">
+              <span>Need an account?</span>{" "}
+              <a href="mailto:Entrontz@gmail.com" className="font-semibold text-[#1746d1]">Contact us</a>
+            </p>
           </div>
 
           <div className="mx-auto w-full max-w-[360px] py-8">
@@ -28,6 +32,11 @@ export default function LoginPage() {
 
         <section className="login-brand-panel relative hidden min-h-[620px] flex-col overflow-hidden p-8 text-white md:flex">
           <div className="absolute inset-0 login-grid-pattern" />
+          <div className="login-visual-art" aria-hidden="true">
+            <span className="login-shard login-shard-left" />
+            <span className="login-shard login-shard-right" />
+            <span className="login-shard login-shard-center" />
+          </div>
           <div className="relative z-10 flex items-center gap-3">
             <BrandMark size={46} className="rounded-[14px] bg-white p-1.5 shadow-xl" />
             <div>
