@@ -171,6 +171,8 @@ export async function adminSummary(_req: Request, res: Response) {
 
 export async function staffSummary(req: Request, res: Response) {
   const staffId = req.user!.sub;
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
   const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
   const assignments = await prisma.staffEventAssignment.findMany({
     where: { userId: staffId },
@@ -178,7 +180,7 @@ export async function staffSummary(req: Request, res: Response) {
   });
   const eventIds = assignments.map((assignment) => assignment.eventId);
 
-  const [events, guests, checkedIn, rsvpPending, rsvpAttending, rsvpDeclined, rsvpAttendees, scans, hourlyScans] =
+  const [events, guests, checkedIn, rsvpPending, rsvpAttending, rsvpDeclined, rsvpAttendees, scans, todayScans, hourlyScans] =
     await Promise.all([
       prisma.event.findMany({
         where: { id: { in: eventIds }, isActive: true },
@@ -197,6 +199,14 @@ export async function staffSummary(req: Request, res: Response) {
         by: ["status"],
         where: { eventId: { in: eventIds } },
         _count: { _all: true },
+      }),
+      prisma.scan.findMany({
+        where: {
+          eventId: { in: eventIds },
+          staffId,
+          createdAt: { gte: startOfToday },
+        },
+        select: { status: true },
       }),
       prisma.scan.findMany({
         where: {
@@ -224,6 +234,9 @@ export async function staffSummary(req: Request, res: Response) {
     if (scan.status === "SUCCESS") staffHourly[bucket].success++;
     else staffHourly[bucket].issues++;
   }
+
+  const todayValid = todayScans.filter((scan) => scan.status === "SUCCESS").length;
+  const todayInvalid = todayScans.filter((scan) => scan.status !== "SUCCESS").length;
 
   res.json({
     success: true,
