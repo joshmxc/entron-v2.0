@@ -27,18 +27,23 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 backdrop-blur-xl"
-      style={{ backgroundColor: "var(--header)", borderTop: "1px solid var(--border)" }}
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2"
+      style={{ background: "linear-gradient(to top, rgba(8,18,38,0.24), transparent)" }}
     >
       <div
-        className="grid h-16 w-full items-center justify-items-center px-1"
-        style={{ gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))`, paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="mx-auto grid h-[68px] max-w-[430px] items-center justify-items-center rounded-[34px] border border-white/10 px-2 shadow-[0_18px_45px_rgba(8,18,38,0.38)]"
+        style={{
+          gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))`,
+          background: "linear-gradient(145deg, #111b2e 0%, #090f1d 72%)",
+        }}
       >
         {visibleItems.map(({ href, label, icon: Icon, highlight }) => {
           const active = pathname.startsWith(href);
 
           // Icon container background
-          const containerCls = "h-9 w-9 flex items-center justify-center";
+          const containerCls = active
+            ? "absolute left-1/2 top-1/2 h-[56px] w-[56px] -translate-x-1/2 -translate-y-[58%]"
+            : "h-10 w-10";
 
           const iconCls = "w-5 h-5";
 
@@ -50,14 +55,26 @@ export default function BottomNav() {
               href={href}
               aria-label={label}
               aria-current={active ? "page" : undefined}
-              className="relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-1 px-1"
+              className="relative flex h-full w-full min-w-0 flex-col items-center justify-center px-1"
             >
-              <div className={containerCls}>
-                <Icon className={iconCls} style={iconStyle} />
+              <div
+                className={containerCls + " flex items-center justify-center"}
+                style={active ? {
+                  borderRadius: "28px",
+                  border: "1px solid rgba(255,255,255,0.38)",
+                  background: "linear-gradient(145deg, rgba(255,255,255,0.26), rgba(255,255,255,0.08))",
+                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.34), 0 10px 24px rgba(0,0,0,0.32)",
+                  backdropFilter: "blur(14px)",
+                } : undefined}
+              >
+                <Icon
+                  className={iconCls}
+                  style={active ? { color: "#ffffff" } : iconStyle}
+                />
               </div>
               <span
-                className={cn("text-[10px] font-medium truncate", active ? "text-entron-blue" : "")}
-                style={!active ? { color: "var(--text-faint)" } : {}}
+                className={cn("absolute bottom-2.5 text-[10px] font-medium truncate", active ? "text-white" : "")}
+                style={!active ? { color: "rgba(203,213,225,0.72)" } : {}}
               >
                 {label}
               </span>
