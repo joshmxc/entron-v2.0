@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Calendar, QrCode, Palette, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
+import { useTheme } from "@/hooks/useTheme";
 
 const items = [
   { href: "/dashboard",   label: "Home",     icon: LayoutDashboard },
@@ -16,6 +17,7 @@ const items = [
 export default function BottomNav() {
   const pathname = usePathname();
   const { user } = useAuthStore();
+  const { isDark } = useTheme();
   const visibleItems = items.filter((item) => {
     if (user?.role === "ADMIN") return true;
     if (item.href === "/invitations") return Boolean(user?.canDesignCards);
@@ -34,7 +36,13 @@ export default function BottomNav() {
         className="mx-auto grid h-[68px] max-w-[430px] items-center justify-items-center rounded-[34px] border border-white/10 px-2 shadow-[0_18px_45px_rgba(8,18,38,0.38)]"
         style={{
           gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))`,
-          background: "linear-gradient(145deg, #111b2e 0%, #090f1d 72%)",
+          border: isDark ? "1px solid rgba(255,255,255,0.10)" : "1px solid rgba(30,58,138,0.10)",
+          background: isDark
+            ? "linear-gradient(145deg, #111b2e 0%, #090f1d 72%)"
+            : "linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(246,248,252,0.98) 72%)",
+          boxShadow: isDark
+            ? "0 18px 45px rgba(8,18,38,0.38)"
+            : "0 18px 45px rgba(30,58,138,0.16)",
         }}
       >
         {visibleItems.map(({ href, label, icon: Icon, highlight }) => {
@@ -47,7 +55,9 @@ export default function BottomNav() {
 
           const iconCls = "w-5 h-5";
 
-          const iconStyle = !active && !highlight ? { color: "var(--text-faint)" } : {};
+          const iconStyle = !active && !highlight
+            ? { color: isDark ? "rgba(203,213,225,0.72)" : "#64748b" }
+            : {};
 
           return (
             <Link
@@ -61,9 +71,13 @@ export default function BottomNav() {
                 className={containerCls + " flex items-center justify-center"}
                 style={active ? {
                   borderRadius: "28px",
-                  border: "1px solid rgba(255,255,255,0.38)",
-                  background: "linear-gradient(145deg, rgba(255,255,255,0.26), rgba(255,255,255,0.08))",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.34), 0 10px 24px rgba(0,0,0,0.32)",
+                  border: isDark ? "1px solid rgba(255,255,255,0.38)" : "1px solid rgba(23,70,209,0.16)",
+                  background: isDark
+                    ? "linear-gradient(145deg, rgba(255,255,255,0.26), rgba(255,255,255,0.08))"
+                    : "linear-gradient(145deg, #1746d1 0%, #12347a 100%)",
+                  boxShadow: isDark
+                    ? "inset 0 1px 0 rgba(255,255,255,0.34), 0 10px 24px rgba(0,0,0,0.32)"
+                    : "inset 0 1px 0 rgba(255,255,255,0.28), 0 10px 24px rgba(23,70,209,0.28)",
                   backdropFilter: "blur(14px)",
                 } : undefined}
               >
@@ -74,7 +88,9 @@ export default function BottomNav() {
               </div>
               <span
                 className={cn("absolute bottom-2.5 text-[10px] font-medium truncate", active ? "text-white" : "")}
-                style={!active ? { color: "rgba(203,213,225,0.72)" } : {}}
+                style={!active
+                  ? { color: isDark ? "rgba(203,213,225,0.72)" : "#64748b" }
+                  : { color: isDark ? "#ffffff" : "#1746d1" }}
               >
                 {label}
               </span>
